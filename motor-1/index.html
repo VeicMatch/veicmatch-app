@@ -278,6 +278,7 @@
     .btn-ajustar-busca[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="/fotos-match.css">
+  <link rel="stylesheet" href="/etapas-veicmatch.css">
 </head>
 <body>
   <div class="container">
@@ -291,8 +292,8 @@
 
     <form id="matchForm">
       <!-- BLOCO 1: CARRO DESEJADO -->
-      <div class="card">
-        <div class="section-title">QUAL CARRO VOCÊ ESTÁ PROCURANDO?</div>
+      <div class="card" data-etapa="Carro e região">
+        <div class="section-title" data-titulo-etapa tabindex="-1">QUAL CARRO VOCÊ ESTÁ PROCURANDO?</div>
 
         <div class="grid-2">
           <div class="field">
@@ -339,8 +340,8 @@
       </div>
 
       <!-- BLOCO 2: CARRO ATUAL E CHECKLIST COMPLETO -->
-      <div class="card">
-        <div class="section-title">VEÍCULO NA TROCA</div>
+      <div class="card" data-etapa="Troca">
+        <div class="section-title" data-titulo-etapa tabindex="-1">VEÍCULO NA TROCA</div>
 
         <div class="field">
           <label for="temCarro">Você vai dar um veículo na troca?</label>
@@ -488,8 +489,8 @@
       </div>
 
       <!-- BLOCO 3: CONDIÇÃO FINANCEIRA -->
-      <div class="card">
-        <div class="section-title">CAPACIDADE DE PAGAMENTO</div>
+      <div class="card" data-etapa="Orçamento e identificação">
+        <div class="section-title" data-titulo-etapa tabindex="-1">CAPACIDADE DE PAGAMENTO</div>
 
         <div class="grid-2">
           <div class="field">
@@ -515,6 +516,10 @@
           <input type="tel" id="whatsappCliente" placeholder="(51) 99999-9999" />
         </div>
 
+      </div>
+      <div class="card" data-etapa="Revisão">
+        <div class="section-title" data-titulo-etapa tabindex="-1">CONFIRA SUA BUSCA</div>
+        <dl class="etapas-revisao" id="revisaoBusca"></dl>
         <button type="submit" class="btn-primary" id="btnBuscar">Buscar meu Match</button>
         <p class="helper" id="estadoBusca" role="status" tabindex="-1" hidden></p>
 
@@ -531,6 +536,7 @@
   </div>
 
   <script src="/fotos-match.js"></script>
+  <script src="/etapas-veicmatch.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
     // https://zee.rs.gov.br/server/rest/services/1_RSAGUAS/Mapa_basico_SIGRSAGUA/FeatureServer/1
@@ -1304,6 +1310,33 @@
       });
     }
 
+    const etapasBusca = configurarEtapas(document.getElementById("matchForm"), {
+      validar(etapa) {
+        const campo = id => document.getElementById(id);
+        if (etapa === "Carro e região" && !campo("desejadoModelo").value) {
+          return { campo: campo("desejadoMarca"), mensagem: "Selecione uma marca e aguarde o carregamento dos modelos." };
+        }
+        if (etapa === "Carro e região" && !cidadesPorNome.has(normalizarCidade(cidadeClienteEl.value))) {
+          return { campo: cidadeClienteEl, mensagem: "Informe um município do Rio Grande do Sul." };
+        }
+        if (etapa === "Troca" && temCarroEl.value === "sim" &&
+          ["atualMarca", "atualModelo", "atualAno", "atualVersao"].some(id => !campo(id).value)) {
+          return { campo: campo("atualMarca"), mensagem: "Selecione marca, modelo, ano e versão do veículo na troca." };
+        }
+      },
+      revisar() {
+        const valor = id => document.getElementById(id).value;
+        const busca = ["desejadoMarca", "desejadoModelo", "desejadoAnoMin", "desejadoVersao"].map(valor).filter(Boolean);
+        preencherRevisao(document.getElementById("revisaoBusca"), [
+          ["Carro desejado", [...new Set(busca)].join(" · ")],
+          ["Município", valor("cidadeCliente")],
+          ["Veículo na troca", temCarroEl.value === "sim" ? "Sim" : "Não"],
+          ["Entrada em dinheiro", formatarMoeda(valor("entradaExtra"))],
+          ["Limite mensal", formatarMoeda(valor("parcelaMax"))]
+        ]);
+      }
+    });
+
     document.getElementById("matchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const modelo = document.getElementById("desejadoModelo");
@@ -1467,9 +1500,8 @@
       const box = document.getElementById("resultado");
       const resumo = document.getElementById("resumoFinanceiro");
       const lista = document.getElementById("listaMatches");
-      const matches = Array.isArray(resposta.matches) ? ordenarPorProximidade(resposta.matches, cidade) : [];
+      const matches = ordenarPorProximidade(resposta.matches, cidade).slice(0, 3);
       const carroNaTroca = tituloOferta({ modelo: [payload.atualMarca, payload.atualModelo].filter(Boolean).join(" "), ano: payload.atualAno });
-      const textoTroca = payload.temCarro && carroNaTroca ? ` Tenho um ${carroNaTroca} para dar na troca.` : "";
       renderizarResumoSimulacao(payload, resposta.avaliacaoTroca, carroNaTroca);
       observarFotos?.disconnect();
       lista.replaceChildren();
@@ -1481,20 +1513,20 @@
         resumo.textContent = proximos.length
           ? "Encontramos anúncios para sua busca. Use o atendimento pelo WhatsApp para confirmar preço e disponibilidade."
           : "Encontramos anúncios para sua busca. Confira a localização da loja antes de consultar a disponibilidade.";
-        if (proximos.length) lista.append(criarOferta(proximos[0], textoTroca));
-        adicionarGrupoOfertas(lista, "Ver mais opções", proximos.slice(1), textoTroca);
-        adicionarGrupoOfertas(lista, "Ver opções em outras regiões", outrasRegioes, textoTroca, !proximos.length);
-        adicionarGrupoOfertas(lista, "Ver opções com distância a confirmar", semDistancia, textoTroca, !proximos.length && !outrasRegioes.length);
+        if (proximos.length) lista.append(criarOferta(proximos[0]));
+        adicionarGrupoOfertas(lista, "Ver mais opções", proximos.slice(1));
+        adicionarGrupoOfertas(lista, "Ver opções em outras regiões", outrasRegioes, !proximos.length);
+        adicionarGrupoOfertas(lista, "Ver opções com distância a confirmar", semDistancia, !proximos.length && !outrasRegioes.length);
       } else {
         resumo.textContent = "Nenhum anúncio apareceu com esses filtros. Você pode ajustar o ano ou a versão e buscar novamente.";
         const busca = payload.desejadoVersao || [payload.desejadoMarca, payload.desejadoModelo].filter(Boolean).join(" ");
         const anoMin = payload.desejadoAnoMin ? ` a partir de ${payload.desejadoAnoMin}` : "";
-        const mensagem = `Olá! Estou procurando ${busca || "um carro"}${anoMin}.${textoTroca} Podem me ajudar a encontrar uma opção?`;
+        const mensagem = `Olá! Estou procurando ${busca || "um carro"}${anoMin}. Podem me ajudar a encontrar uma opção?`;
         const ajustar = document.createElement("button");
         ajustar.type = "button";
         ajustar.className = "btn-ajustar-busca";
         ajustar.textContent = "Ajustar a busca";
-        ajustar.addEventListener("click", () => document.getElementById("desejadoAnoMin").focus());
+        ajustar.addEventListener("click", () => etapasBusca.abrirCampo(document.getElementById("desejadoAnoMin")));
         lista.append(ajustar, criarLinkWhatsApp("Pedir ajuda ao atendimento", mensagem));
       }
 
@@ -1508,7 +1540,7 @@
       box.scrollIntoView({ behavior: "smooth" });
     }
 
-    function adicionarGrupoOfertas(lista, rotulo, ofertas, textoTroca, aberto = false) {
+    function adicionarGrupoOfertas(lista, rotulo, ofertas, aberto = false) {
       if (!ofertas.length) return;
       const grupo = document.createElement("details");
       grupo.className = "mais-matches";
@@ -1516,7 +1548,7 @@
       const titulo = document.createElement("summary");
       titulo.textContent = rotulo;
       grupo.append(titulo);
-      for (const oferta of ofertas) grupo.append(criarOferta(oferta, textoTroca));
+      for (const oferta of ofertas) grupo.append(criarOferta(oferta));
       lista.append(grupo);
     }
 
@@ -1578,7 +1610,7 @@
       return area;
     }
 
-    function criarOferta({ carro, distanciaKm, cidade, cidadeDaLoja }, textoTroca) {
+    function criarOferta({ carro, distanciaKm, cidade, cidadeDaLoja }) {
       const item = document.createElement("article");
       item.className = "match-item";
       const nome = tituloOferta(carro);
@@ -1600,7 +1632,9 @@
       preco.className = "match-price";
       preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : "Preço a confirmar";
       const loja = carro.loja ? ` da loja ${carro.loja}` : "";
-      const mensagem = `Olá! Vi o ${nome}${loja} no VeícMatch. Ele ainda está disponível?${textoTroca} Gostaria de conversar sobre as condições de compra.`;
+      const valor = Number(carro.preco) > 0 ? ` Oferta de ${formatarMoeda(carro.preco)}.` : "";
+      const regiao = cidade ? ` Região: ${cidade}.` : "";
+      const mensagem = `Olá! Vi o ${nome}${loja} no VeícMatch.${valor}${regiao} O veículo ainda está disponível?`;
       item.append(titulo, criarFotosOferta(carro, nome), meta, preco,
         criarLinkWhatsApp("Consultar no WhatsApp do atendimento", mensagem));
       return item;
@@ -1620,7 +1654,7 @@
       observarFotos?.disconnect();
       for (const id of ["resumoSimulacao", "resumoFinanceiro", "listaMatches"]) document.getElementById(id).replaceChildren();
       document.getElementById("resultado").style.display = "none";
-      document.getElementById("desejadoMarca").focus({ preventScroll: true });
+      etapasBusca.reiniciar();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
