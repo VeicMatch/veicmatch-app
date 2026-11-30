@@ -1,0 +1,33 @@
+[data-etapa][hidden], .etapas-acoes [hidden], .etapas-erro[hidden] { display: none; }
+
+.etapas-progresso {
+  margin-bottom: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .85rem;
+  background: #fff;
+}
+
+.etapas-progresso p { margin: 0 0 .4rem; font-weight: 700; }
+.etapas-progresso progress { display: block; width: 100%; height: .55rem; accent-color: var(--vm-azul); }
+.etapas-acoes { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.etapas-acoes button {
+  min-height: 44px;
+  padding: .55rem .9rem;
+  border: 1px solid var(--vm-azul);
+  border-radius: .5rem;
+  background: var(--vm-azul);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.etapas-acoes button:not(:disabled):hover { background: var(--vm-azul-escuro); }
+.etapas-acoes button:first-child { background: #fff; color: var(--vm-azul-escuro); }
+.etapas-acoes button:first-child:not(:disabled):hover { background: var(--vm-azul-claro); }
+.etapas-acoes button:disabled { opacity: .65; cursor: wait; }
+.etapas-acoes button:focus-visible { outline: 3px solid var(--vm-azul); outline-offset: 2px; }
+.etapas-erro { margin: .5rem 0 0; color: #9f1239; }
+.etapas-revisao { margin: 0 0 1rem; }
+.etapas-revisao dt { font-weight: 700; }
+.etapas-revisao dd { margin: 0 0 .65rem; overflow-wrap: anywhere; }
