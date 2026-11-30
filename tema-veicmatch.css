@@ -1,0 +1,9 @@
+:root {
+  --vm-marinho: #0c2338;
+  --vm-azul: #155d9a;
+  --vm-azul-escuro: #104775;
+  --vm-azul-claro: #edf5fc;
+  --vm-azul-hover-claro: #dcecf9;
+  --vm-fundo-motor: radial-gradient(ellipse at 50% 12%, #254f75, transparent 66%),
+    linear-gradient(110deg, var(--vm-marinho), #153451 55%, #102d48);
+}

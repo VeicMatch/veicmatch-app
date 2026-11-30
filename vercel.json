@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/buscar", "destination": "/", "permanent": false },
+    { "source": "/buscar/", "destination": "/", "permanent": false }
+  ]
+}
