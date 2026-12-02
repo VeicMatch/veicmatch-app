@@ -276,6 +276,26 @@
     }
 
     .btn-ajustar-busca[hidden] { display: none; }
+    .previa-estoque[hidden], .previa-estoque [hidden] { display: none; }
+
+    .previa-estoque { margin: 14px 0; padding: 12px; background: var(--success-bg); }
+    .previa-estoque:first-child { margin-top: 0; }
+
+    .previa-estoque h3, .previa-estoque h4, .previa-estoque p { margin: 0; }
+    .previa-estoque h3 { color: var(--primary); font-size: 16px; }
+    .previa-estoque .helper { margin-top: 6px; }
+    .previa-estoque-oferta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      margin: 10px 0;
+    }
+    .previa-estoque-oferta h4 { overflow-wrap: anywhere; }
+    .previa-estoque-oferta .match-fotos-miniatura { max-height: 135px; }
+    .previa-estoque-preco { color: var(--accent); font-weight: 750; }
+    .previa-estoque-oferta p + p { margin-top: 2px; }
+
   </style>
   <link rel="stylesheet" href="/fotos-match.css">
   <link rel="stylesheet" href="/etapas-veicmatch.css">
@@ -337,6 +357,12 @@
           <div class="helper" id="ajudaCidade">Usamos sua cidade para mostrar primeiro as lojas mais próximas.</div>
         </div>
 
+        <section class="card previa-estoque" id="previaEstoque" aria-labelledby="tituloPreviaEstoque" hidden>
+          <h3 id="tituloPreviaEstoque">Prévia do estoque</h3>
+          <div class="previa-estoque-oferta" id="ofertaPreviaEstoque" hidden></div>
+          <p class="helper" id="estadoPreviaEstoque" role="status"></p>
+          <button type="button" class="btn-ajustar-busca" id="repetirPreviaEstoque" hidden>Recarregar prévia</button>
+        </section>
       </div>
 
       <!-- BLOCO 2: CARRO ATUAL E CHECKLIST COMPLETO -->
@@ -537,6 +563,7 @@
 
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js"></script>
+  <script src="/previa-estoque.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
     // https://zee.rs.gov.br/server/rest/services/1_RSAGUAS/Mapa_basico_SIGRSAGUA/FeatureServer/1
@@ -1093,7 +1120,7 @@
     document.getElementById("limparVersao").addEventListener("click", () => {
       const versao = document.getElementById("desejadoVersao");
       versao.value = "";
-      atualizarLimparVersao();
+      versao.dispatchEvent(new Event("change", { bubbles: true }));
       versao.focus();
     });
 
