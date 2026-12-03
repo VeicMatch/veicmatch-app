@@ -7,8 +7,8 @@
   overflow: hidden;
   border: 1px solid #b9cbd1;
   border-radius: .75rem;
-  background: #f5faf9;
-  color: #00543f;
+  background: var(--vm-azul-claro);
+  color: var(--vm-azul-escuro);
   cursor: zoom-in;
 }
 
@@ -66,10 +66,10 @@
 .match-fotos-controle {
   min-height: 2.75rem;
   padding: .45rem .7rem;
-  border: 1px solid #006b50;
+  border: 1px solid var(--vm-azul);
   border-radius: .45rem;
   background: #fff;
-  color: #00543f;
+  color: var(--vm-azul-escuro);
   cursor: pointer;
   font-size: .875rem;
 }

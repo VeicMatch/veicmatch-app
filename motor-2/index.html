@@ -6,13 +6,14 @@
 <!-- Cole aqui a URL /exec do projeto Apps Script do Motor 2. -->
 <meta name="veicmatch-motor-2-api" content="https://script.google.com/macros/s/AKfycbxVQMy2hfrgiCyJwIoWU8Uw6WJLADAUhdzgiC15lTMN4hyc1T2p0uO4wapmSKDWgG2L/exec">
 <title>VeícMatch | Encontre seu carro por perfil</title>
+<link rel="stylesheet" href="/tema-veicmatch.css">
 <style>
-:root{color-scheme:light;--bg:#0c2338;--text:#1e293b;--muted:#64748b;--brand:#006b50;--brand-hover:#00543f;--line:#cbd5e1;--light:#ecfdf5;--success-text:#065f46;--info-bg:#eff6ff;--info-text:#1e40af}
+:root{color-scheme:light;--bg:var(--vm-marinho);--text:#1e293b;--muted:#64748b;--brand:var(--vm-azul);--brand-hover:var(--vm-azul-escuro);--line:#cbd5e1;--light:var(--vm-azul-claro);--success-text:var(--vm-azul-escuro);--info-bg:#eff6ff;--info-text:#1e40af}
 *{box-sizing:border-box}body{margin:0;padding:16px 0 0;min-height:100vh;background-color:var(--bg);
-  background-image:radial-gradient(ellipse at 50% 12%,#254e5d,transparent 66%),linear-gradient(110deg,var(--bg),#143343 55%,#10443a);
+  background-image:var(--vm-fundo-motor);
   color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 header,main{width:min(100% - 32px,840px);margin:0 auto}
-header{text-align:center;background:var(--bg);border-bottom:3px solid #c9a65a;border-radius:14px;padding:18px 16px}
+header{text-align:center;background:var(--bg);border-bottom:3px solid var(--vm-azul);border-radius:14px;padding:18px 16px}
 .brand{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:750;letter-spacing:-.5px;font-size:26px;color:#fff}
 .brand img{flex-shrink:0;border-radius:50%;object-fit:cover}
 main>h1,#resultados>h2{color:#fff}
@@ -28,7 +29,7 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:750}details .grid{margi
 button{display:inline-block;border:0;border-radius:8px;background:var(--brand);color:#fff;padding:10px 16px;font-weight:740;text-decoration:none;cursor:pointer}
 button:hover:not(:disabled){background:var(--brand-hover)}
 button:disabled{opacity:.65;cursor:wait}button.secundario{background:var(--light);color:var(--success-text)}
-button.secundario:hover{background:#d1fae5}
+button.secundario:hover{background:var(--vm-azul-hover-claro)}
 a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 #estado{margin:8px 0 14px;color:#e2e8f0;font-weight:700}#estado:empty{display:none}
 .resumo{padding:12px 16px;border-radius:9px;background:var(--light);color:var(--success-text);margin-bottom:14px}
@@ -58,6 +59,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 
 </style>
 <link rel="stylesheet" href="/fotos-match.css">
+<link rel="stylesheet" href="/etapas-veicmatch.css">
 </head>
 <body>
 <header>
@@ -70,166 +72,8 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 <h1>Encontre seu carro por perfil</h1>
 <p id="estado" role="status" aria-live="polite">Carregando questionário…</p>
 <form id="questionario" hidden>
-  <section class="card" aria-labelledby="titulo-identificacao">
-    <h2 id="titulo-identificacao">Seus dados</h2>
-    <div class="grid">
-      <label class="campo">Seu nome<input name="nome" autocomplete="name" maxlength="120" required></label>
-      <label class="campo">Município no RS<input name="cidade" list="lista-cidades" autocomplete="off" placeholder="Digite para buscar" required><datalist id="lista-cidades"></datalist></label>
-    </div>
-  </section>
-  <section class="card" aria-labelledby="titulo-pagamento">
-    <h2 id="titulo-pagamento">Seu orçamento</h2>
-    <div class="grid">
-      <label class="campo">Entrada em dinheiro (R$)<input name="entrada" type="number" min="0" max="10000000" step=".01" value="0" required><small>Para compra à vista, informe o valor disponível em dinheiro.</small></label>
-      <label class="campo">Valor máximo da parcela (R$/mês)<input name="parcela" type="number" min="0" max="10000000" step=".01" value="0" required><small>Use zero se pretende comprar sem financiamento.</small></label>
-    </div>
-  </section>
-  <section class="card" aria-labelledby="titulo-troca">
-    <h2 id="titulo-troca">Veículo na troca</h2>
-    <label class="campo">Tem veículo na troca?
-      <select name="temTroca" required>
-        <option value="">Selecione</option><option value="sim">Sim</option><option value="nao">Não</option>
-      </select>
-    </label>
-    <fieldset id="campo-troca" hidden disabled>
-      <div class="subtitulo-troca">Dados básicos do veículo</div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="atualMarca">Marca</label>
-          <select id="atualMarca" name="atualMarca" required>
-            <option value="">Selecione a marca</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="atualModelo">Modelo base</label>
-          <select id="atualModelo" name="atualModelo" disabled required>
-            <option value="">Selecione a marca primeiro</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="atualAno">Ano do modelo</label>
-          <select id="atualAno" name="atualAno" disabled required>
-            <option value="">Selecione o modelo primeiro</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="atualKm">Quilometragem atual (km)</label>
-          <input type="number" id="atualKm" name="atualKm" min="0" step="1" placeholder="Ex.: 65000" required />
-        </div>
-      </div>
-
-      <div class="campo">
-        <label for="atualVersao">Versão oficial FIPE</label>
-        <select id="atualVersao" name="atualVersao" disabled required>
-          <option value="">Selecione o ano primeiro</option>
-        </select>
-      </div>
-
-      <div class="subtitulo-troca">Checklist de integridade e procedência</div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="estadoLataria">Lataria e pintura</label>
-          <select id="estadoLataria" name="estadoLataria" required>
-            <option value="sem_avarias" selected>Sem avarias</option>
-            <option value="pequenos_detalhes">Pequenos detalhes / retoques</option>
-            <option value="avarias_funilaria">Com avarias / funilaria</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="estadoPneus">Pneus</label>
-          <select id="estadoPneus" name="estadoPneus" required>
-            <option value="bons" selected>Bons</option>
-            <option value="meia_vida">Meia vida</option>
-            <option value="precisando_trocar">Precisando trocar</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="estadoEstofados">Estofados e interior</label>
-          <select id="estadoEstofados" name="estadoEstofados" required>
-            <option value="sem_avarias" selected>Sem avarias</option>
-            <option value="desgaste_leve">Desgaste leve de uso</option>
-            <option value="avarias_manchas">Avarias, rasgos ou manchas</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="estadoEletrica">Elétrica e acessórios</label>
-          <select id="estadoEletrica" name="estadoEletrica" required>
-            <option value="sem_avarias" selected>Sem avarias</option>
-            <option value="pendencia_leve">Pendência leve</option>
-            <option value="defeito_relevante">Defeito relevante</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="estadoMecanica">Motor e câmbio</label>
-          <select id="estadoMecanica" name="estadoMecanica" required>
-            <option value="sem_avarias" selected>Sem avarias</option>
-            <option value="atencao_preventiva">Atenção preventiva / revisão</option>
-            <option value="reparo_corretivo">Necessita reparo corretivo</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="estadoManualRevisoes">Manual, chave cópia e revisões</label>
-          <select id="estadoManualRevisoes" name="estadoManualRevisoes" required>
-            <option value="completo" selected>Completo</option>
-            <option value="parcial">Parcial</option>
-            <option value="sem_itens">Sem manual / chave cópia</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="campo">
-        <label for="historicoSinistro">Histórico de leilão ou sinistro</label>
-        <select id="historicoSinistro" name="historicoSinistro" required>
-          <option value="sem_apontamento" selected>Sem apontamento</option>
-          <option value="sinistro_recuperado">Sinistro / passagem por seguradora</option>
-          <option value="leilao_monta">Leilão / média ou grande monta</option>
-        </select>
-      </div>
-
-      <div class="subtitulo-troca">Quitação, IPVA, licenciamento e multas</div>
-
-      <div class="grid">
-        <div class="campo">
-          <label for="situacaoQuitacao">O carro está quitado ou financiado?</label>
-          <select id="situacaoQuitacao" name="situacaoQuitacao" required>
-            <option value="quitado" selected>Quitado</option>
-            <option value="financiado">Financiado (possui saldo devedor)</option>
-          </select>
-        </div>
-
-        <div class="campo" id="campoSaldoDevedor" hidden>
-          <label for="saldoDevedor">Quanto falta para quitar hoje? (R$)</label>
-          <input type="number" id="saldoDevedor" name="saldoDevedor" disabled min="0" step=".01" value="0" placeholder="Ex.: 18500" />
-        </div>
-      </div>
-
-      <div class="campo">
-        <label for="valorDebitosDoc">IPVA, licenciamento e multas pendentes (R$)</label>
-        <input type="number" id="valorDebitosDoc" name="valorDebitosDoc" required min="0" step=".01" value="0" placeholder="0 se tudo estiver pago" />
-        <div class="meta">Some IPVA em aberto/parcelas, licenciamento e multas caso existam.</div>
-      </div>
-      <p id="estado-troca" class="meta" role="status"></p>
-      <button id="repetir-fipe" class="secundario" type="button" hidden>Tentar carregar de novo</button>
-    </fieldset>
-  </section>
-  <section class="card" aria-labelledby="titulo-perfil">
-    <h2 id="titulo-perfil">Como você usa o carro?</h2>
+  <section class="card" data-etapa="Uso do carro" aria-labelledby="titulo-perfil">
+    <h2 id="titulo-perfil" data-titulo-etapa tabindex="-1">Como você usa o carro?</h2>
     <div class="grid">
       <label class="campo">Uso principal<select name="missao" required></select></label>
       <label class="campo">Pessoas no uso principal<select name="pessoas" required></select><small>Conte também quem dirige. Escolha 2 para 1–2 pessoas e 4 para 3–4.</small></label>
@@ -237,14 +81,21 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
       <label class="campo" id="campo-tipo-entrega" hidden>Tipo de entrega<select name="tipoEntrega" required disabled></select></label>
       <label class="campo" id="campo-aplicativo" hidden>Aplicativo de entregas<select name="aplicativo" disabled></select></label>
     </div>
-    <fieldset>
-      <legend>O que mais importa no próximo carro?</legend>
+  </section>
+  <section class="card" data-etapa="Prioridades" aria-labelledby="titulo-prioridades">
+    <h2 id="titulo-prioridades" data-titulo-etapa tabindex="-1">O que mais importa no seu próximo carro?</h2>
+    <p class="meta" id="ajuda-prioridades">Escolha três prioridades diferentes, em ordem de importância. A primeira tem o maior peso na recomendação.</p>
+    <fieldset aria-labelledby="titulo-prioridades" aria-describedby="ajuda-prioridades">
       <div class="grid prioridades">
         <label class="campo">Primeira prioridade<select name="prioridade1" required></select></label>
         <label class="campo">Segunda prioridade<select name="prioridade2" required></select></label>
         <label class="campo">Terceira prioridade<select name="prioridade3" required></select></label>
       </div>
     </fieldset>
+    <details id="guia-prioridades" hidden>
+      <summary>O que cada prioridade avalia?</summary>
+      <dl id="descricao-prioridades"></dl>
+    </details>
     <details>
       <summary>Outras preferências</summary>
       <div class="grid">
@@ -261,7 +112,169 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
       <div id="lista-aversoes"></div>
     </fieldset>
   </section>
-  <section class="card" aria-label="Buscar recomendações">
+  <div data-etapa="Região, troca e orçamento">
+    <section class="card" aria-labelledby="titulo-identificacao">
+      <h2 id="titulo-identificacao" data-titulo-etapa tabindex="-1">Região e identificação</h2>
+      <div class="grid">
+        <label class="campo">Seu nome<input name="nome" autocomplete="name" maxlength="120" required></label>
+        <label class="campo">Município no RS<input name="cidade" list="lista-cidades" autocomplete="off" placeholder="Digite para buscar" required><datalist id="lista-cidades"></datalist></label>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="titulo-pagamento">
+      <h2 id="titulo-pagamento">Seu orçamento</h2>
+      <div class="grid">
+        <label class="campo">Entrada em dinheiro (R$)<input name="entrada" type="number" min="0" max="10000000" step=".01" value="0" required><small>Para compra à vista, informe o valor disponível em dinheiro.</small></label>
+        <label class="campo">Valor máximo da parcela (R$/mês)<input name="parcela" type="number" min="0" max="10000000" step=".01" value="0" required><small>Use zero se pretende comprar sem financiamento.</small></label>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="titulo-troca">
+      <h2 id="titulo-troca">Veículo na troca</h2>
+      <label class="campo">Tem veículo na troca?
+        <select name="temTroca" required>
+          <option value="">Selecione</option><option value="sim">Sim</option><option value="nao">Não</option>
+        </select>
+      </label>
+      <fieldset id="campo-troca" hidden disabled>
+        <div class="subtitulo-troca">Dados básicos do veículo</div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="atualMarca">Marca</label>
+            <select id="atualMarca" name="atualMarca" required>
+              <option value="">Selecione a marca</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="atualModelo">Modelo base</label>
+            <select id="atualModelo" name="atualModelo" disabled required>
+              <option value="">Selecione a marca primeiro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="atualAno">Ano do modelo</label>
+            <select id="atualAno" name="atualAno" disabled required>
+              <option value="">Selecione o modelo primeiro</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="atualKm">Quilometragem atual (km)</label>
+            <input type="number" id="atualKm" name="atualKm" min="0" step="1" placeholder="Ex.: 65000" required />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="atualVersao">Versão oficial FIPE</label>
+          <select id="atualVersao" name="atualVersao" disabled required>
+            <option value="">Selecione o ano primeiro</option>
+          </select>
+        </div>
+
+        <div class="subtitulo-troca">Checklist de integridade e procedência</div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="estadoLataria">Lataria e pintura</label>
+            <select id="estadoLataria" name="estadoLataria" required>
+              <option value="sem_avarias" selected>Sem avarias</option>
+              <option value="pequenos_detalhes">Pequenos detalhes / retoques</option>
+              <option value="avarias_funilaria">Com avarias / funilaria</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="estadoPneus">Pneus</label>
+            <select id="estadoPneus" name="estadoPneus" required>
+              <option value="bons" selected>Bons</option>
+              <option value="meia_vida">Meia vida</option>
+              <option value="precisando_trocar">Precisando trocar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="estadoEstofados">Estofados e interior</label>
+            <select id="estadoEstofados" name="estadoEstofados" required>
+              <option value="sem_avarias" selected>Sem avarias</option>
+              <option value="desgaste_leve">Desgaste leve de uso</option>
+              <option value="avarias_manchas">Avarias, rasgos ou manchas</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="estadoEletrica">Elétrica e acessórios</label>
+            <select id="estadoEletrica" name="estadoEletrica" required>
+              <option value="sem_avarias" selected>Sem avarias</option>
+              <option value="pendencia_leve">Pendência leve</option>
+              <option value="defeito_relevante">Defeito relevante</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="estadoMecanica">Motor e câmbio</label>
+            <select id="estadoMecanica" name="estadoMecanica" required>
+              <option value="sem_avarias" selected>Sem avarias</option>
+              <option value="atencao_preventiva">Atenção preventiva / revisão</option>
+              <option value="reparo_corretivo">Necessita reparo corretivo</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="estadoManualRevisoes">Manual, chave cópia e revisões</label>
+            <select id="estadoManualRevisoes" name="estadoManualRevisoes" required>
+              <option value="completo" selected>Completo</option>
+              <option value="parcial">Parcial</option>
+              <option value="sem_itens">Sem manual / chave cópia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="historicoSinistro">Histórico de leilão ou sinistro</label>
+          <select id="historicoSinistro" name="historicoSinistro" required>
+            <option value="sem_apontamento" selected>Sem apontamento</option>
+            <option value="sinistro_recuperado">Sinistro / passagem por seguradora</option>
+            <option value="leilao_monta">Leilão / média ou grande monta</option>
+          </select>
+        </div>
+
+        <div class="subtitulo-troca">Quitação, IPVA, licenciamento e multas</div>
+
+        <div class="grid">
+          <div class="campo">
+            <label for="situacaoQuitacao">O carro está quitado ou financiado?</label>
+            <select id="situacaoQuitacao" name="situacaoQuitacao" required>
+              <option value="quitado" selected>Quitado</option>
+              <option value="financiado">Financiado (possui saldo devedor)</option>
+            </select>
+          </div>
+
+          <div class="campo" id="campoSaldoDevedor" hidden>
+            <label for="saldoDevedor">Quanto falta para quitar hoje? (R$)</label>
+            <input type="number" id="saldoDevedor" name="saldoDevedor" disabled min="0" step=".01" value="0" placeholder="Ex.: 18500" />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="valorDebitosDoc">IPVA, licenciamento e multas pendentes (R$)</label>
+          <input type="number" id="valorDebitosDoc" name="valorDebitosDoc" required min="0" step=".01" value="0" placeholder="0 se tudo estiver pago" />
+          <div class="meta">Some IPVA em aberto/parcelas, licenciamento e multas caso existam.</div>
+        </div>
+        <p id="estado-troca" class="meta" role="status"></p>
+        <button id="repetir-fipe" class="secundario" type="button" hidden>Tentar carregar de novo</button>
+      </fieldset>
+    </section>
+  </div>
+  <section class="card" data-etapa="Revisão" aria-labelledby="titulo-revisao">
+    <h2 id="titulo-revisao" data-titulo-etapa tabindex="-1">Confira suas respostas</h2>
+    <dl class="etapas-revisao" id="revisaoPerfil"></dl>
     <p><button type="submit" id="buscar">Buscar meu Match</button></p>
     <p id="estado-busca" class="meta" role="status" tabindex="-1"></p>
   </section>
@@ -276,6 +289,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 </section>
 </main>
 <script src="/fotos-match.js"></script>
+<script src="/etapas-veicmatch.js"></script>
 <script src="/motor-2/justificativas-das-notas.js"></script>
 <script>
 'use strict';
@@ -295,6 +309,21 @@ const descricaoAversao = {
 };
 const criterioAversao = { Economia: 'Economia de combustível', 'Manutenção': 'Facilidade de manutenção',
   'Espaço': 'Espaço interno', Desempenho: 'Desempenho', Revenda: 'Facilidade de revenda' };
+const descricaoPrioridade = new Map([
+  ['economia', 'Consumo de combustível ou energia no uso do dia a dia.'],
+  ['consumo', 'Consumo de combustível ou energia no uso do dia a dia.'],
+  ['seguranca', 'Proteção dos ocupantes e recursos de prevenção de acidentes.'],
+  ['conforto', 'Comodidade a bordo e qualidade de rodagem.'],
+  ['manutencao', 'Facilidade de cuidar do carro e custo de manutenção.'],
+  ['espaco', 'Espaço para passageiros e bagagem.'],
+  ['desempenho', 'Resposta do motor e capacidade de aceleração e retomada.'],
+  ['dirigibilidade', 'Facilidade de condução e controle do carro.'],
+  ['conectividade', 'Recursos de multimídia e integração com o celular.'],
+  ['visibilidade', 'Facilidade de enxergar ao dirigir e manobrar.'],
+  ['itens praticos', 'Equipamentos que facilitam o uso no dia a dia.'],
+  ['custo total', 'Gastos para comprar e manter o carro.'],
+  ['revenda', 'Facilidade de vender o carro depois.']
+]);
 const campo = nome => form.elements.namedItem(nome);
 const grupoEntregas = 'Aplicativos de entregas';
 const tiposEntrega = new Map([
@@ -469,6 +498,11 @@ async function iniciar() {
     preencher('contexto', config.contextos);
     preencher('aplicativo', config.aplicativos, 'Ver todas as plataformas possíveis');
     for (const indice of [1, 2, 3]) preencher('prioridade' + indice, config.atributos);
+    const descricoes = document.getElementById('descricao-prioridades');
+    for (const atributo of config.atributos) {
+      acrescentar(descricoes, atributo, descricaoPrioridade.get(normalizarPreferencia(atributo)));
+    }
+    document.getElementById('guia-prioridades').hidden = !descricoes.childElementCount;
     preencher('motivacao', config.motivacoes, 'Sem preferência');
     preencher('carroceria', config.carrocerias, 'Sem preferência');
     preencher('cambio', ['Manual', 'Automático', 'Automatizado'], 'Sem preferência');
@@ -505,7 +539,8 @@ function montarLinkAtendimento(item) {
   const carro = [item.nome, item.versao, item.ano].filter(Boolean).join(' ');
   const loja = [anuncio.loja, anuncio.municipio].filter(Boolean).join(' · ');
   const oferta = loja ? `${carro} (${loja})` : carro;
-  const mensagem = `Olá! Vi o ${oferta} no VeícMatch. Podem confirmar a disponibilidade e o preço?`;
+  const preco = Number.isFinite(item.preco) && item.preco > 0 ? ` Oferta de ${moeda.format(item.preco)}.` : '';
+  const mensagem = `Olá! Vi o ${oferta} no VeícMatch.${preco} O veículo ainda está disponível?`;
   const ancora = elemento('a', 'Consultar no WhatsApp do VeícMatch', 'link-atendimento');
   Object.assign(ancora, {
     href: `https://wa.me/${whatsappAtendimento}?text=${encodeURIComponent(mensagem)}`,
@@ -554,32 +589,40 @@ function montarEmbasamento(prioridades, evidencias) {
   return secao;
 }
 function montarComparacao(indicacoes, perfil) {
-  const secao = elemento('section', null, 'card');
-  secao.append(elemento('h3', 'Compare as indicações'));
+  const secao = elemento('details', null, 'card');
+  secao.append(elemento('summary', 'Comparar meus Matchs'));
   const grade = elemento('div', null, 'comparacao');
+  const financiados = indicacoes.filter(item => item.planos?.length);
+  const prazosEmComum = (financiados[0]?.planos || []).map(plano => plano.meses).filter(meses =>
+    financiados.every(item => item.planos.some(plano => plano.meses === meses)));
+  const prazo = prazosEmComum.length ? Math.max(...prazosEmComum) : null;
   const notasPorCarro = indicacoes.map(item => new Map((item.prioridades || []).map(p => [p.atributo, p.nota])));
   const justificativas = indicacoes.map(justificativasDaFicha);
-  const criterios = perfil.prioridades.filter(criterio => {
-    const notas = notasPorCarro.map(notas => notas.get(criterio)).filter(Number.isFinite);
-    return new Set(notas).size > 1 || justificativas.some(ficha => ficha.has(criterio));
-  });
   indicacoes.forEach((item, indice) => {
     const coluna = elemento('article');
-    coluna.append(elemento('h4', item.nome));
+    coluna.append(elemento('h4', [item.nome, item.versao, item.ano].filter(Boolean).join(' ')));
     const origem = item.origemPreco || 'Preço de referência';
     if (Number.isFinite(item.preco)) coluna.append(elemento('p', moeda.format(item.preco) + ' · ' + origem));
-    const plano = menorPlano(item);
+    const plano = item.planos?.find(opcao => opcao.meses === prazo);
     if (plano) coluna.append(elemento('p', 'Parcela estimada · ' + plano.meses + '× de ' + moeda.format(plano.valor), 'meta'));
     else if (item.cobertoPelaEntrada) coluna.append(elemento('p', 'Coberto pela entrada', 'meta'));
+    if (Number.isFinite(item.afinidade)) coluna.append(elemento('p', 'Aderência · ' + mostrarAderencia(item.afinidade)));
+    if (item.consumo) coluna.append(elemento('p', 'Consumo · ' + item.consumo, 'meta'));
+    if (Number(item.portaMalas) > 0) coluna.append(elemento('p', 'Porta-malas · ' + item.portaMalas + ' L', 'meta'));
     coluna.append(elemento('p', item.oferta?.municipio || (item.oferta ? 'Município a confirmar' : 'Sem anúncio nesta busca'), 'meta'));
-    for (const criterio of criterios) {
+    for (const criterio of perfil.prioridades) {
       const nota = notasPorCarro[indice].get(criterio);
       if (Number.isFinite(nota)) coluna.append(montarNotaComJustificativa(criterio, nota, justificativas[indice].get(criterio)));
+      else coluna.append(elemento('p', criterio + ' · Sem avaliação disponível', 'meta'));
     }
     grade.append(coluna);
   });
+  if (financiados.length > 1 && prazo === null) secao.append(elemento('p', 'As ofertas financiadas têm prazos diferentes dentro do limite informado.', 'meta'));
   secao.append(grade);
   return secao;
+}
+function mostrarAderencia(nota) {
+  return numero.format(nota * 10) + '%';
 }
 function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   const card = elemento('article', null, 'card oferta-match');
@@ -677,8 +720,8 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
       acrescentar(detalhes, 'Condição do preço', anuncio.condicao.replace(/confirmar condições no anúncio/gi, 'consulte as condições no anúncio'));
     }
   }
-  acrescentar(detalhes, 'Afinidade com seu perfil', Number.isFinite(item.afinidade)
-    ? item.afinidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '/10' : '');
+  acrescentar(detalhes, 'Aderência ao seu perfil', Number.isFinite(item.afinidade)
+    ? mostrarAderencia(item.afinidade) : '');
   acrescentar(detalhes, 'Suas prioridades', prioridades.filter(p => !evidencias.has(p.atributo)).map(p => p.atributo + ' · ' + mostrarNota(p.nota)).join('\n'));
   const aversoesAvaliadas = (item.aversoes || []).filter(p => Number.isFinite(p.nota) && Number.isFinite(p.referencia));
   acrescentar(detalhes, 'Como o carro atende ao que você quer evitar', aversoesAvaliadas.map(p => {
@@ -720,8 +763,13 @@ function mostrarResposta(resposta, avaliacao, perfil) {
     const percentual = Number.isFinite(resposta.toleranciaPercentual) ? ' em até ' + resposta.toleranciaPercentual + '%' : '';
     resumo.textContent = 'Nenhum veículo compatível coube no limite informado. Se você puder ajustar' + percentual + ' '
       + criterio + ', veja as opções próximas encontradas no estoque.';
-  } else resumo.textContent = mensagens[resposta.situacao] || (indicacoes.length === 1
-    ? 'Encontramos uma indicação para o seu perfil.' : 'Selecionamos até três indicações com base no seu uso, nas suas prioridades e no seu orçamento.');
+  } else if (!indicacoes.length) {
+    resumo.textContent = mensagens[resposta.situacao] || 'Nenhuma opção foi encontrada para as respostas informadas. Você pode rever suas escolhas e buscar novamente.';
+  } else {
+    resumo.textContent = indicacoes.length === 1
+      ? 'Encontramos uma indicação para o seu perfil.'
+      : 'Selecionamos até três indicações com base no seu uso, nas suas prioridades e no seu orçamento.';
+  }
   if (indicacoes.length > 1 && perfil.aversoes.length) {
     resumo.textContent += ' Na lista, aparecem primeiro os carros com menos pontos de atenção no que você pediu para evitar.';
   }
@@ -742,7 +790,39 @@ etapasFipe.slice(0, -1).forEach(([nome], indice) => {
 });
 campo('situacaoQuitacao').addEventListener('change', atualizarQuitacao);
 repetirFipe.addEventListener('click', () => carregarFipe(etapaComErro));
-document.getElementById('editar').addEventListener('click', evento => campo(evento.currentTarget.dataset.campo).focus());
+const etapasPerfil = configurarEtapas(form, {
+  validar(etapa) {
+    if (etapa === 'Prioridades') {
+      const prioridades = [1, 2, 3].map(indice => campo('prioridade' + indice));
+      const repetida = prioridades.find((atual, indice) =>
+        prioridades.slice(0, indice).some(anterior => anterior.value === atual.value));
+      if (repetida) return { campo: repetida, mensagem: 'Escolha três prioridades diferentes.' };
+    }
+    if (etapa === 'Região, troca e orçamento') {
+      if (!campo('nome').value.trim()) return { campo: campo('nome'), mensagem: 'Informe seu nome.' };
+      if (campo('temTroca').value === 'sim') {
+        try {
+          estimarTroca(new FormData(form));
+        } catch (erro) {
+          const pendente = etapasFipe.map(([nome]) => campo(nome)).find(select => !select.disabled && !select.value);
+          return { campo: pendente || campo('atualMarca'), mensagem: erro.message };
+        }
+      }
+    }
+  },
+  revisar() {
+    preencherRevisao(document.getElementById('revisaoPerfil'), [
+      ['Uso principal', campo('tipoEntrega').value || campo('missao').value],
+      ['Prioridades, na ordem escolhida', [1, 2, 3].map(indice => campo('prioridade' + indice).value).join(' · ')],
+      ['Município', campo('cidade').value],
+      ['Veículo na troca', campo('temTroca').value === 'sim' ? 'Sim' : 'Não'],
+      ['Entrada em dinheiro', moeda.format(Number(campo('entrada').value))],
+      ['Limite mensal', moeda.format(Number(campo('parcela').value))]
+    ]);
+  }
+});
+document.getElementById('editar').addEventListener('click', evento =>
+  etapasPerfil.abrirCampo(campo(evento.currentTarget.dataset.campo)));
 form.addEventListener('submit', async evento => {
   evento.preventDefault();
   if (botao.disabled) return;
