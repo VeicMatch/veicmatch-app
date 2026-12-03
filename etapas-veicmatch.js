@@ -18,7 +18,6 @@ function configurarEtapas(formulario, { validar, revisar }) {
   const avancar = document.createElement('button');
   voltar.type = avancar.type = 'button';
   voltar.textContent = 'Voltar';
-  avancar.textContent = 'Continuar';
   acoes.append(voltar, avancar);
 
   let atual = 0;
@@ -33,6 +32,7 @@ function configurarEtapas(formulario, { validar, revisar }) {
     erro.hidden = true;
     etapas.forEach((painel, posicao) => { painel.hidden = posicao !== atual; });
     voltar.hidden = atual === 0;
+    avancar.textContent = etapa.dataset.rotuloAvancar || 'Continuar';
     avancar.hidden = atual === etapas.length - 1;
     etapa.append(acoes);
     if (avancar.hidden) revisar();
