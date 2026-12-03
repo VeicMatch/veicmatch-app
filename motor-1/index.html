@@ -364,9 +364,9 @@
 
         <div class="field">
           <label for="cidadeCliente">Em qual cidade do RS você está?</label>
-          <input type="text" id="cidadeCliente" list="municipiosRS" placeholder="Ex.: São Leopoldo" aria-describedby="ajudaCidade" required />
+          <input type="text" id="cidadeCliente" list="municipiosRS" autocomplete="off" placeholder="Ex.: São Leopoldo" aria-describedby="ajudaCidade" required />
           <datalist id="municipiosRS"></datalist>
-          <div class="helper" id="ajudaCidade">Usamos sua cidade para mostrar primeiro as lojas mais próximas.</div>
+          <div class="helper" id="ajudaCidade">Digite o nome completo ou escolha uma cidade da lista. Usamos sua cidade para mostrar primeiro as lojas mais próximas.</div>
         </div>
 
         <section class="card previa-estoque" id="previaEstoque" aria-labelledby="tituloPreviaEstoque" hidden>
@@ -1332,7 +1332,7 @@
 
     function normalizarCidade(cidade) {
       return String(cidade || "").normalize("NFD").replace(/\p{M}/gu, "")
-        .trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/ rs$/, "");
     }
 
     const cidadesPorNome = new Map(SEDES_MUNICIPAIS_RS.map(sede => [normalizarCidade(sede[0]), sede]));
@@ -1373,8 +1373,12 @@
         if (etapa === "Carro e região" && !campo("desejadoModelo").value) {
           return { campo: campoMarcaDesejada(), mensagem: "Selecione uma marca e aguarde o carregamento dos modelos." };
         }
-        if (etapa === "Carro e região" && !cidadesPorNome.has(normalizarCidade(cidadeClienteEl.value))) {
-          return { campo: cidadeClienteEl, mensagem: "Informe um município do Rio Grande do Sul." };
+        if (etapa === "Carro e região") {
+          const cidade = cidadesPorNome.get(normalizarCidade(cidadeClienteEl.value));
+          if (!cidade) {
+            return { campo: cidadeClienteEl, mensagem: "Confira o nome completo ou escolha um município do RS na lista." };
+          }
+          cidadeClienteEl.value = cidade[0];
         }
         if (etapa === "Troca" && temCarroEl.value === "sim" &&
           ["atualMarca", "atualModelo", "atualAno", "atualVersao"].some(id => !campo(id).value)) {
