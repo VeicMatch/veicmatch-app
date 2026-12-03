@@ -70,7 +70,7 @@ function configurarPreviaEstoque() {
       dados.append(titulo, preco, municipio);
       oferta.append(criarFotosOferta(carro, nome), dados);
       oferta.hidden = false;
-      estado.textContent = 'Vamos conferir se cabe no seu orçamento.';
+      estado.textContent = '';
     } catch {
       if (atual.signal.aborted) return;
       estado.textContent = 'Não foi possível carregar a prévia. Você pode continuar com a busca.';
