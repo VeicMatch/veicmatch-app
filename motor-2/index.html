@@ -117,7 +117,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
       <h2 id="titulo-identificacao" data-titulo-etapa tabindex="-1">Região e identificação</h2>
       <div class="grid">
         <label class="campo">Seu nome<input name="nome" autocomplete="name" maxlength="120" required></label>
-        <label class="campo">Município no RS<input name="cidade" list="lista-cidades" autocomplete="off" placeholder="Digite para buscar" required><datalist id="lista-cidades"></datalist></label>
+        <label class="campo">Município no RS<input name="cidade" list="lista-cidades" autocomplete="off" placeholder="Ex.: São Leopoldo" aria-describedby="ajuda-municipio" required><datalist id="lista-cidades"></datalist><small id="ajuda-municipio">Digite o nome completo ou escolha uma cidade da lista.</small></label>
       </div>
     </section>
     <section class="card" aria-labelledby="titulo-pagamento">
@@ -790,6 +790,10 @@ etapasFipe.slice(0, -1).forEach(([nome], indice) => {
 });
 campo('situacaoQuitacao').addEventListener('change', atualizarQuitacao);
 repetirFipe.addEventListener('click', () => carregarFipe(etapaComErro));
+function normalizarMunicipio(nome) {
+  return nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/ rs$/, '');
+}
 const etapasPerfil = configurarEtapas(form, {
   validar(etapa) {
     if (etapa === 'Prioridades') {
@@ -800,6 +804,16 @@ const etapasPerfil = configurarEtapas(form, {
     }
     if (etapa === 'Região, troca e orçamento') {
       if (!campo('nome').value.trim()) return { campo: campo('nome'), mensagem: 'Informe seu nome.' };
+      const cidade = campo('cidade');
+      const opcoes = document.getElementById('lista-cidades').options;
+      const nome = normalizarMunicipio(cidade.value);
+      const opcao = Array.from(opcoes).find(item => normalizarMunicipio(item.value) === nome);
+      if (!opcao) {
+        return { campo: cidade, mensagem: opcoes.length
+          ? 'Confira o nome completo ou escolha um município do RS na lista.'
+          : 'A lista de municípios ainda não carregou. Aguarde ou recarregue a página.' };
+      }
+      cidade.value = opcao.value;
       if (campo('temTroca').value === 'sim') {
         try {
           estimarTroca(new FormData(form));
