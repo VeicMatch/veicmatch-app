@@ -296,6 +296,11 @@
     .previa-estoque-preco { color: var(--accent); font-weight: 750; }
     .previa-estoque-oferta p + p { margin-top: 2px; }
 
+    #listaMarcas { max-height: 14rem; overflow-y: auto; list-style: none; padding: 0; margin: 4px 0 0; border: 1px solid #d5dfe9; border-radius: 8px; }
+    #listaMarcas li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; }
+    #listaMarcas li:hover, #listaMarcas .marca-ativa { background: #e7f0f9; }
+    #listaMarcas .marca-com-estoque small { color: #08734d; }
+    #seletorBuscaMarca[hidden], #desejadoMarca[hidden], #listaMarcas[hidden], #avisoBuscaMarca[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="/fotos-match.css">
   <link rel="stylesheet" href="/etapas-veicmatch.css">
@@ -317,7 +322,14 @@
 
         <div class="grid-2">
           <div class="field">
-            <label for="desejadoMarca">Marca desejada</label>
+            <label id="rotuloMarcaDesejada" for="desejadoMarca">Marca desejada</label>
+            <div id="seletorBuscaMarca" hidden>
+              <input id="buscaMarca" type="search" role="combobox" placeholder="Digite a marca"
+                autocomplete="off" aria-autocomplete="list" aria-controls="listaMarcas"
+                aria-expanded="false" aria-describedby="estadoEstoqueMarca">
+              <ul id="listaMarcas" role="listbox" aria-labelledby="rotuloMarcaDesejada" hidden></ul>
+              <p class="helper" id="avisoBuscaMarca" role="status" hidden>Nenhuma marca encontrada.</p>
+            </div>
             <select id="desejadoMarca" aria-describedby="estadoEstoqueMarca" required>
               <option value="">Carregando marcas...</option>
             </select>
@@ -564,6 +576,7 @@
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js"></script>
   <script src="/previa-estoque.js"></script>
+  <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
     // https://zee.rs.gov.br/server/rest/services/1_RSAGUAS/Mapa_basico_SIGRSAGUA/FeatureServer/1
@@ -1124,6 +1137,12 @@
       versao.focus();
     });
 
+    let buscaMarca;
+
+    function campoMarcaDesejada() {
+      return document.getElementById(buscaMarca ? "buscaMarca" : "desejadoMarca");
+    }
+
     function configurarCascata(prefixo, opcionalVersao = false) {
       const elMarca = document.getElementById(`${prefixo}Marca`);
       const elModelo = document.getElementById(`${prefixo}Modelo`);
@@ -1196,6 +1215,7 @@
               marca, AbortSignal.any([consulta.signal, AbortSignal.timeout(15000)])
             );
             if (consulta.signal.aborted) return;
+            buscaMarca?.atualizarEstoque(marca, disponivel);
             if (!disponivel) {
               estadoEstoque.textContent = `Sem anúncios de ${marca} no estoque no momento. Escolha outra marca.`;
               preencherSelect(elModelo, [], "Escolha outra marca");
@@ -1259,7 +1279,17 @@
           rotulo: marca.toLocaleUpperCase("pt-BR")
         }));
         preencherSelect(document.getElementById("atualMarca"), marcas, "Selecione a marca");
-        preencherSelect(document.getElementById("desejadoMarca"), marcas, "Selecione a marca");
+        const marcaDesejada = document.getElementById("desejadoMarca");
+        preencherSelect(marcaDesejada, marcas, "Selecione a marca");
+
+        if (typeof configurarBuscaMarca === "function") {
+          buscaMarca = configurarBuscaMarca(marcaDesejada, consultarEstoqueMarca);
+          marcaDesejada.required = false;
+          marcaDesejada.hidden = true;
+          campoMarcaDesejada().required = true;
+          document.getElementById("rotuloMarcaDesejada").htmlFor = "buscaMarca";
+          document.getElementById("seletorBuscaMarca").hidden = false;
+        }
       } catch (e) {
         console.error("Erro ao carregar marcas:", e);
       }
@@ -1341,7 +1371,7 @@
       validar(etapa) {
         const campo = id => document.getElementById(id);
         if (etapa === "Carro e região" && !campo("desejadoModelo").value) {
-          return { campo: campo("desejadoMarca"), mensagem: "Selecione uma marca e aguarde o carregamento dos modelos." };
+          return { campo: campoMarcaDesejada(), mensagem: "Selecione uma marca e aguarde o carregamento dos modelos." };
         }
         if (etapa === "Carro e região" && !cidadesPorNome.has(normalizarCidade(cidadeClienteEl.value))) {
           return { campo: cidadeClienteEl, mensagem: "Informe um município do Rio Grande do Sul." };
@@ -1368,7 +1398,7 @@
       e.preventDefault();
       const modelo = document.getElementById("desejadoModelo");
       if (modelo.disabled || !modelo.value) {
-        document.getElementById("desejadoMarca").focus();
+        campoMarcaDesejada().focus();
         return;
       }
       const cidade = cidadesPorNome.get(normalizarCidade(cidadeClienteEl.value));
