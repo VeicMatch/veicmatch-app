@@ -222,21 +222,7 @@
       <details class="method cadastro-loja" id="para-lojas">
         <summary>Sou lojista · Quero cadastrar minha loja</summary>
         <p>Preencha o pré-cadastro. Vamos entrar em contato para validar a loja e combinar o envio do estoque.</p>
-        <form id="cadastro-loja" action="mailto:rlahmdias@gmail.com">
-          <label>Nome fantasia <input name="Loja" maxlength="100" required></label>
-          <label>Razão social <input name="Razão social" maxlength="120" required></label>
-          <label>CNPJ <input name="CNPJ" inputmode="numeric" maxlength="18" required></label>
-          <label>Responsável <input name="Responsável" autocomplete="name" maxlength="100" required></label>
-          <label>Endereço completo <input name="Endereço" maxlength="160" required></label>
-          <label>Município / UF <input name="Município / UF" maxlength="100" required></label>
-          <label>Telefone comercial <input name="Telefone" type="tel" maxlength="25"></label>
-          <label>WhatsApp comercial <input name="WhatsApp" type="tel" maxlength="25" required></label>
-          <label>E-mail comercial <input name="E-mail" type="email" maxlength="120" required></label>
-          <label>Plano de interesse <select name="Plano"><option>Quero conhecer</option><option>Piloto</option><option>Essencial</option><option>Performance</option><option>Premium</option><option>Revenda Fundadora</option></select></label>
-          <label class="campo-largo">Site ou catálogo <input name="Site ou catálogo" type="url" maxlength="260" placeholder="https://"></label>
-          <p class="campo-largo">Usaremos os dados para retornar o contato e validar o cadastro.</p>
-          <button type="submit">Preparar e-mail de cadastro</button>
-        </form>
+        <a href="https://script.google.com/macros/s/AKfycbx7HDxfvvguk1vMAlWyFLDWu_W4VD3uADRxtNt-oCFvh73buutl6FIExDVyAM_b42M3/exec">Abrir formulário de pré-cadastro</a>
       </details>
     </main>
 
@@ -249,17 +235,5 @@
       </nav>
     </footer>
   </div>
-  <script>
-    const fichaLoja = document.getElementById('cadastro-loja');
-    fichaLoja.addEventListener('submit', evento => {
-      evento.preventDefault();
-      const campos = new FormData(fichaLoja);
-      const linhas = [...campos].filter(([, valor]) => valor.trim())
-        .map(([rotulo, valor]) => rotulo + ': ' + valor.trim());
-      const destino = fichaLoja.getAttribute('action');
-      window.location.href = destino + '?subject=' + encodeURIComponent('Pré-cadastro de loja VeícMatch')
-        + '&body=' + encodeURIComponent(linhas.join('\r\n'));
-    });
-  </script>
 </body>
 </html>
