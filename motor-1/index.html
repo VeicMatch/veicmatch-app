@@ -1081,7 +1081,6 @@
     ];
 
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxnLLJ5Sbg__atv4CnbwXXyAf9iRmi0xs0WinKucyHTEw5kn6USDa4EwQvdnL3bf7a2/exec";
-    const SEU_WHATSAPP = "5551996862383";
 
     async function consultarCatalogo(params) {
       const qs = new URLSearchParams(params).toString();
@@ -1561,7 +1560,12 @@
       const box = document.getElementById("resultado");
       const resumo = document.getElementById("resumoFinanceiro");
       const lista = document.getElementById("listaMatches");
-      const matches = ordenarPorProximidade(resposta.matches, cidade).slice(0, 3);
+      const troca = Math.max(0, Number(resposta.avaliacaoTroca?.valorBruto || 0)
+        - payload.saldoDevedor - payload.valorDebitosDoc);
+      const contato = { cidade: payload.cidadeCliente, parcela: payload.parcelaMax,
+        entrada: payload.entradaExtra, troca };
+      const matches = ordenarPorProximidade(resposta.matches, cidade).slice(0, 3)
+        .map(oferta => ({ ...oferta, contato }));
       const carroNaTroca = tituloOferta({ modelo: [payload.atualMarca, payload.atualModelo].filter(Boolean).join(" "), ano: payload.atualAno });
       renderizarResumoSimulacao(payload, resposta.avaliacaoTroca, carroNaTroca);
       observarFotos?.disconnect();
@@ -1572,7 +1576,7 @@
         const outrasRegioes = matches.filter(oferta => Number.isFinite(oferta.distanciaKm) && oferta.distanciaKm > 100);
         const semDistancia = matches.filter(oferta => !Number.isFinite(oferta.distanciaKm));
         resumo.textContent = proximos.length
-          ? "Encontramos anúncios para sua busca. Use o atendimento pelo WhatsApp para confirmar preço e disponibilidade."
+          ? "Encontramos anúncios para sua busca. Confira as condições de cada oferta."
           : "Encontramos anúncios para sua busca. Confira a localização da loja antes de consultar a disponibilidade.";
         if (proximos.length) lista.append(criarOferta(proximos[0]));
         adicionarGrupoOfertas(lista, "Ver mais opções", proximos.slice(1));
@@ -1580,15 +1584,12 @@
         adicionarGrupoOfertas(lista, "Ver opções com distância a confirmar", semDistancia, !proximos.length && !outrasRegioes.length);
       } else {
         resumo.textContent = "Nenhum anúncio apareceu com esses filtros. Você pode ajustar o ano ou a versão e buscar novamente.";
-        const busca = payload.desejadoVersao || [payload.desejadoMarca, payload.desejadoModelo].filter(Boolean).join(" ");
-        const anoMin = payload.desejadoAnoMin ? ` a partir de ${payload.desejadoAnoMin}` : "";
-        const mensagem = `Olá! Estou procurando ${busca || "um carro"}${anoMin}. Podem me ajudar a encontrar uma opção?`;
         const ajustar = document.createElement("button");
         ajustar.type = "button";
         ajustar.className = "btn-ajustar-busca";
         ajustar.textContent = "Ajustar a busca";
         ajustar.addEventListener("click", () => etapasBusca.abrirCampo(document.getElementById("desejadoAnoMin")));
-        lista.append(ajustar, criarLinkWhatsApp("Pedir ajuda ao atendimento", mensagem));
+        lista.append(ajustar);
       }
 
       if (resposta.historicoSalvo === false) {
@@ -1671,7 +1672,7 @@
       return area;
     }
 
-    function criarOferta({ carro, distanciaKm, cidade, cidadeDaLoja }) {
+    function criarOferta({ carro, distanciaKm, cidade, cidadeDaLoja, contato }) {
       const item = document.createElement("article");
       item.className = "match-item";
       const nome = tituloOferta(carro);
@@ -1683,7 +1684,7 @@
       const proximidade = distanciaKm === 0 ? "Na sua cidade"
         : !cidade ? "Localização a confirmar"
         : normalizarCidade(cidade) === normalizarCidade(cidadeDaLoja) ? "" : cidade;
-      for (const detalhe of [carro.loja, proximidade, km > 1 ? `${km.toLocaleString("pt-BR")} km rodados` : "Quilometragem a confirmar"]) {
+      for (const detalhe of ["Loja exemplo - Piloto", proximidade, km > 1 ? `${km.toLocaleString("pt-BR")} km rodados` : "Quilometragem a confirmar"]) {
         if (!detalhe) continue;
         const linha = document.createElement("div");
         linha.textContent = detalhe;
@@ -1692,12 +1693,8 @@
       const preco = document.createElement("div");
       preco.className = "match-price";
       preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : "Preço a confirmar";
-      const loja = carro.loja ? ` da loja ${carro.loja}` : "";
-      const valor = Number(carro.preco) > 0 ? ` Oferta de ${formatarMoeda(carro.preco)}.` : "";
-      const regiao = cidade ? ` Região: ${cidade}.` : "";
-      const mensagem = `Olá! Vi o ${nome}${loja} no VeícMatch.${valor}${regiao} O veículo ainda está disponível?`;
       item.append(titulo, criarFotosOferta(carro, nome), meta, preco,
-        criarLinkWhatsApp("Consultar no WhatsApp do atendimento", mensagem));
+        criarContatoLoja(carro, nome, contato));
       return item;
     }
 
@@ -1719,13 +1716,30 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
-    function criarLinkWhatsApp(rotulo, mensagem) {
-      const link = document.createElement("a");
-      link.className = "btn-whats";
-      link.href = `https://wa.me/${SEU_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = rotulo;
+    function criarContatoLoja(carro, nome, { cidade, parcela, troca, entrada }) {
+      const numero = String(carro.whatsappLoja || '').replace(/\D/g, '');
+      if (carro.parceiroValidado !== true || !/^55[1-9]\d{9,10}$/.test(numero) || numero === '5551996862383') {
+        const aviso = document.createElement('p');
+        aviso.className = 'helper';
+        aviso.textContent = 'WhatsApp da loja em validação.';
+        return aviso;
+      }
+      const linhas = [
+        'Olá! Gostaria de confirmar a disponibilidade deste veículo no VeícMatch.',
+        'Carro desejado: ' + (carro.descricaoAnuncio || nome),
+        'Valor anunciado: ' + (Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'a confirmar'),
+        cidade && 'Município do comprador: ' + cidade,
+        carro.id && 'Referência do anúncio: ' + carro.id,
+        parcela > 0 && 'Limite mensal: ' + formatarMoeda(parcela),
+        troca > 0 && 'Troca estimada, sujeita à vistoria: ' + formatarMoeda(troca),
+        entrada > 0 && 'Entrada em dinheiro: ' + formatarMoeda(entrada)
+      ];
+      const link = document.createElement('a');
+      link.className = 'btn-whats';
+      link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(linhas.filter(Boolean).join('\n'));
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Falar com a loja no WhatsApp';
       return link;
     }
   </script>
