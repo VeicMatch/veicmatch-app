@@ -234,8 +234,7 @@
           <label>E-mail comercial <input name="E-mail" type="email" maxlength="120" required></label>
           <label>Plano de interesse <select name="Plano"><option>Quero conhecer</option><option>Piloto</option><option>Essencial</option><option>Performance</option><option>Premium</option><option>Revenda Fundadora</option></select></label>
           <label class="campo-largo">Site ou catálogo <input name="Site ou catálogo" type="url" maxlength="260" placeholder="https://"></label>
-          <label class="campo-largo">Descrição de um carro (se não tiver site) <textarea name="Descrição do veículo" id="descricao-cadastro" rows="3" maxlength="500" placeholder="Marca, modelo, versão, ano, km e preço"></textarea></label>
-          <p class="campo-largo">Você pode anexar fotos originais no e-mail. Usaremos os dados para retornar o contato e validar o cadastro.</p>
+          <p class="campo-largo">Usaremos os dados para retornar o contato e validar o cadastro.</p>
           <button type="submit">Preparar e-mail de cadastro</button>
         </form>
       </details>
@@ -252,16 +251,9 @@
   </div>
   <script>
     const fichaLoja = document.getElementById('cadastro-loja');
-    const descricaoLoja = document.getElementById('descricao-cadastro');
-    fichaLoja.addEventListener('input', () => descricaoLoja.setCustomValidity(''));
     fichaLoja.addEventListener('submit', evento => {
       evento.preventDefault();
       const campos = new FormData(fichaLoja);
-      if (!campos.get('Site ou catálogo').trim() && !descricaoLoja.value.trim()) {
-        descricaoLoja.setCustomValidity('Informe o site ou descreva um veículo do estoque.');
-        descricaoLoja.reportValidity();
-        return;
-      }
       const linhas = [...campos].filter(([, valor]) => valor.trim())
         .map(([rotulo, valor]) => rotulo + ': ' + valor.trim());
       const destino = fichaLoja.getAttribute('action');
