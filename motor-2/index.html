@@ -294,7 +294,6 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 <script>
 'use strict';
 const api = document.querySelector('meta[name="veicmatch-motor-2-api"]').content.trim();
-const whatsappAtendimento = '5551996862383';
 const apiFipe = 'https://script.google.com/macros/s/AKfycbxnLLJ5Sbg__atv4CnbwXXyAf9iRmi0xs0WinKucyHTEw5kn6USDa4EwQvdnL3bf7a2/exec';
 const form = document.getElementById('questionario');
 const estado = document.getElementById('estado');
@@ -534,16 +533,27 @@ function pontosEvitados(item) {
 function primeiroDestaque(texto) {
   return String(texto || '').trim().split(/\r?\n|(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/u)[0];
 }
-function montarLinkAtendimento(item) {
+function montarLinkAtendimento(item, perfil) {
   const anuncio = item.oferta;
+  const numeroLoja = String(anuncio.whatsappLoja || '').replace(/\D/g, '');
+  if (anuncio.parceiroValidado !== true || !/^55[1-9]\d{9,10}$/.test(numeroLoja) || numeroLoja === '5551996862383') {
+    return elemento('p', 'WhatsApp da loja em validação.', 'meta');
+  }
   const carro = [item.nome, item.versao, item.ano].filter(Boolean).join(' ');
-  const loja = [anuncio.loja, anuncio.municipio].filter(Boolean).join(' · ');
-  const oferta = loja ? `${carro} (${loja})` : carro;
-  const preco = Number.isFinite(item.preco) && item.preco > 0 ? ` Oferta de ${moeda.format(item.preco)}.` : '';
-  const mensagem = `Olá! Vi o ${oferta} no VeícMatch.${preco} O veículo ainda está disponível?`;
-  const ancora = elemento('a', 'Consultar no WhatsApp do VeícMatch', 'link-atendimento');
+  const preco = anuncio.precoAnunciado ?? item.preco;
+  const linhas = [
+    'Olá! Gostaria de confirmar a disponibilidade deste veículo no VeícMatch.',
+    'Carro desejado: ' + (anuncio.descricaoAnuncio || carro),
+    'Valor anunciado: ' + (Number(preco) > 0 ? moeda.format(Number(preco)) : 'a confirmar'),
+    perfil.cidade && 'Município do comprador: ' + perfil.cidade,
+    anuncio.id && 'Referência do anúncio: ' + anuncio.id,
+    perfil.parcela > 0 && 'Limite mensal: ' + moeda.format(perfil.parcela),
+    perfil.troca > 0 && 'Troca estimada, sujeita à vistoria: ' + moeda.format(perfil.troca),
+    perfil.entrada > 0 && 'Entrada em dinheiro: ' + moeda.format(perfil.entrada)
+  ];
+  const ancora = elemento('a', 'Falar com a loja no WhatsApp', 'link-atendimento');
   Object.assign(ancora, {
-    href: `https://wa.me/${whatsappAtendimento}?text=${encodeURIComponent(mensagem)}`,
+    href: 'https://wa.me/' + numeroLoja + '?text=' + encodeURIComponent(linhas.filter(Boolean).join('\n')),
     target: '_blank',
     rel: 'noopener noreferrer'
   });
@@ -658,7 +668,7 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   const planos = [...(item.planos || [])].sort((a, b) => a.meses - b.meses);
   const anuncio = item.oferta;
   if (anuncio) {
-    const local = [anuncio.loja, anuncio.municipio, anuncio.outraRegiao ? 'Outra região' : ''].filter(Boolean).join(' · ');
+    const local = ['Loja exemplo - Piloto', anuncio.municipio, anuncio.outraRegiao ? 'Outra região' : ''].filter(Boolean).join(' · ');
     if (local) card.append(elemento('p', local, 'meta'));
   }
   const linhaParcela = p => p.meses + '× de ' + moeda.format(p.valor);
@@ -736,7 +746,7 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   acrescentar(detalhes, 'Porta-malas', Number(item.portaMalas) > 0 ? item.portaMalas + ' L' : '');
   analise.append(detalhes);
   if (evidencias.size) analise.append(montarEmbasamento(prioridades, evidencias));
-  if (anuncio) analise.append(montarLinkAtendimento(item));
+  if (anuncio) analise.append(montarLinkAtendimento(item, perfil));
   if (item.aplicativo) {
     const { plataformas, validarPicape, regra, validarLoggi, passageiros } = item.aplicativo;
     const texto = ['Pré-seleção para ' + plataformas.join(' · ') + '.', regra ? 'Condição da lista: ' + regra + '.' : '',
