@@ -602,7 +602,7 @@ function montarEmbasamento(prioridades, evidencias) {
     const nota = prioridades.find(p => p.atributo === atributo)?.nota;
     const titulo = Number.isFinite(nota) ? atributo + ' · ' + mostrarNota(nota) : atributo;
     const descricao = elemento('dd', [dado.motivo, dado.ressalva].filter(Boolean).join('\n'));
-    descricao.append(elemento('small', 'Fonte · ' + dado.fonte));
+    descricao.append(elemento('small', 'Fonte · ' + (typeof dado.fonte === 'string' && dado.fonte.trim() && !/^(undefined|null)$/i.test(dado.fonte.trim()) ? dado.fonte.trim() : 'em validação')));
     lista.append(elemento('dt', titulo), descricao);
   }
   secao.append(lista);
