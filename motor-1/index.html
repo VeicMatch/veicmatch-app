@@ -1729,7 +1729,7 @@
         'Carro desejado: ' + (carro.descricaoAnuncio || nome),
         'Valor anunciado: ' + (Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'a confirmar'),
         cidade && 'Município do comprador: ' + cidade,
-        carro.id && 'Referência do anúncio: ' + carro.id,
+        carro.idAnuncio && 'Referência do anúncio: ' + carro.idAnuncio,
         parcela > 0 && 'Limite mensal: ' + formatarMoeda(parcela),
         troca > 0 && 'Troca estimada, sujeita à vistoria: ' + formatarMoeda(troca),
         entrada > 0 && 'Entrada em dinheiro: ' + formatarMoeda(entrada)
