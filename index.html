@@ -132,6 +132,15 @@
     .steps li::marker { color: var(--vm-azul); font-weight: 750; }
     .steps p { margin-top: .2rem; color: var(--muted); font-size: .93rem; line-height: 1.45; }
 
+    .cadastro-loja summary { font-weight: 750; cursor: pointer; color: var(--vm-azul-escuro); }
+    .cadastro-loja > p { margin: .65rem 0; color: var(--muted); }
+    .cadastro-loja form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin-top: 1rem; }
+    .cadastro-loja label { display: grid; gap: .24rem; font-size: .9rem; }
+    .cadastro-loja :is(input, select, textarea, button) { font: inherit; padding: .6rem; border-radius: .5rem; }
+    .cadastro-loja :is(input, select, textarea) { width: 100%; min-width: 0; border: 1px solid #718399; background: #fff; color: inherit; }
+    .cadastro-loja .campo-largo { grid-column: 1 / -1; }
+    .cadastro-loja button { background: var(--vm-azul-escuro); color: #fff; border: 0; cursor: pointer; font-weight: 700; }
+
     footer {
       padding-top: 1rem;
       border-top: 1px solid var(--border);
@@ -209,6 +218,27 @@
           <li><strong>Conheça seus Matchs</strong><p>Veja até três opções e fale com o atendimento se quiser saber mais sobre uma oferta.</p></li>
         </ol>
       </section>
+
+      <details class="method cadastro-loja" id="para-lojas">
+        <summary>Sou lojista · Quero cadastrar minha loja</summary>
+        <p>Preencha o pré-cadastro. Vamos entrar em contato para validar a loja e combinar o envio do estoque.</p>
+        <form id="cadastro-loja" action="mailto:rlahmdias@gmail.com">
+          <label>Nome fantasia <input name="Loja" maxlength="100" required></label>
+          <label>Razão social <input name="Razão social" maxlength="120" required></label>
+          <label>CNPJ <input name="CNPJ" inputmode="numeric" maxlength="18" required></label>
+          <label>Responsável <input name="Responsável" autocomplete="name" maxlength="100" required></label>
+          <label>Endereço completo <input name="Endereço" maxlength="160" required></label>
+          <label>Município / UF <input name="Município / UF" maxlength="100" required></label>
+          <label>Telefone comercial <input name="Telefone" type="tel" maxlength="25"></label>
+          <label>WhatsApp comercial <input name="WhatsApp" type="tel" maxlength="25" required></label>
+          <label>E-mail comercial <input name="E-mail" type="email" maxlength="120" required></label>
+          <label>Plano de interesse <select name="Plano"><option>Quero conhecer</option><option>Piloto</option><option>Essencial</option><option>Performance</option><option>Premium</option><option>Revenda Fundadora</option></select></label>
+          <label class="campo-largo">Site ou catálogo <input name="Site ou catálogo" type="url" maxlength="260" placeholder="https://"></label>
+          <label class="campo-largo">Descrição de um carro (se não tiver site) <textarea name="Descrição do veículo" id="descricao-cadastro" rows="3" maxlength="500" placeholder="Marca, modelo, versão, ano, km e preço"></textarea></label>
+          <p class="campo-largo">Você pode anexar fotos originais no e-mail. Usaremos os dados para retornar o contato e validar o cadastro.</p>
+          <button type="submit">Preparar e-mail de cadastro</button>
+        </form>
+      </details>
     </main>
 
     <footer>
@@ -220,5 +250,24 @@
       </nav>
     </footer>
   </div>
+  <script>
+    const fichaLoja = document.getElementById('cadastro-loja');
+    const descricaoLoja = document.getElementById('descricao-cadastro');
+    fichaLoja.addEventListener('input', () => descricaoLoja.setCustomValidity(''));
+    fichaLoja.addEventListener('submit', evento => {
+      evento.preventDefault();
+      const campos = new FormData(fichaLoja);
+      if (!campos.get('Site ou catálogo').trim() && !descricaoLoja.value.trim()) {
+        descricaoLoja.setCustomValidity('Informe o site ou descreva um veículo do estoque.');
+        descricaoLoja.reportValidity();
+        return;
+      }
+      const linhas = [...campos].filter(([, valor]) => valor.trim())
+        .map(([rotulo, valor]) => rotulo + ': ' + valor.trim());
+      const destino = fichaLoja.getAttribute('action');
+      window.location.href = destino + '?subject=' + encodeURIComponent('Pré-cadastro de loja VeícMatch')
+        + '&body=' + encodeURIComponent(linhas.join('\r\n'));
+    });
+  </script>
 </body>
 </html>
