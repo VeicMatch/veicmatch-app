@@ -30,6 +30,9 @@ button{display:inline-block;border:0;border-radius:8px;background:var(--brand);c
 button:hover:not(:disabled){background:var(--brand-hover)}
 button:disabled{opacity:.65;cursor:wait}button.secundario{background:var(--light);color:var(--success-text)}
 button.secundario:hover{background:var(--vm-azul-hover-claro)}
+#voltar-match{margin-bottom:14px}
+#ofertas .preco{margin:8px 0 0}
+#ofertas button{margin-top:8px}
 a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 #estado{margin:8px 0 14px;color:#e2e8f0;font-weight:700}#estado:empty{display:none}
 .resumo{padding:12px 16px;border-radius:9px;background:var(--light);color:var(--success-text);margin-bottom:14px}
@@ -287,6 +290,10 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
   <div id="ofertas"></div>
   <button class="secundario" type="button" id="editar">Rever minhas respostas</button>
 </section>
+<section id="detalhe-match" aria-labelledby="titulo-match" hidden>
+  <button class="secundario" type="button" id="voltar-match">Voltar aos Matchs</button>
+  <div id="conteudo-match"></div>
+</section>
 </main>
 <script src="/fotos-match.js"></script>
 <script src="/etapas-veicmatch.js"></script>
@@ -299,6 +306,9 @@ const form = document.getElementById('questionario');
 const estado = document.getElementById('estado');
 const estadoBusca = document.getElementById('estado-busca');
 const saida = document.getElementById('resultados');
+const detalheMatch = document.getElementById('detalhe-match');
+const conteudoMatch = document.getElementById('conteudo-match');
+let botaoDoMatch;
 const botao = document.getElementById('buscar');
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -634,9 +644,16 @@ function montarComparacao(indicacoes, perfil) {
 function mostrarAderencia(nota) {
   return numero.format(nota * 10) + '%';
 }
-function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
+function localDaOferta(anuncio) {
+  const loja = anuncio.parceiroValidado === true ? (anuncio.loja || 'Loja parceira') : 'Loja exemplo - Piloto';
+  return [loja, anuncio.municipio, anuncio.outraRegiao ? 'Outra região' : ''].filter(Boolean).join(' · ');
+}
+function montarOferta(item, perfil, ajuste) {
   const card = elemento('article', null, 'card oferta-match');
-  card.append(elemento('h3', item.nome));
+  const titulo = elemento('h2', item.nome);
+  titulo.id = 'titulo-match';
+  titulo.tabIndex = -1;
+  card.append(titulo);
   const galeria = window.criarGaleriaMatch?.(item.oferta?.fotos, item.nome);
   if (galeria) card.append(galeria);
   const ano = Number.isFinite(item.ano) ? item.ano : 'Ano a confirmar';
@@ -668,7 +685,7 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   const planos = [...(item.planos || [])].sort((a, b) => a.meses - b.meses);
   const anuncio = item.oferta;
   if (anuncio) {
-    const local = ['Loja exemplo - Piloto', anuncio.municipio, anuncio.outraRegiao ? 'Outra região' : ''].filter(Boolean).join(' · ');
+    const local = localDaOferta(anuncio);
     if (local) card.append(elemento('p', local, 'meta'));
   }
   const linhaParcela = p => p.meses + '× de ' + moeda.format(p.valor);
@@ -689,11 +706,9 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   else if (item.adicional > 0) card.append(elemento('p', 'Valor adicional necessário · ' + moeda.format(item.adicional), 'destaque-oferta'));
   const prioridades = (item.prioridades || []).filter(p => Number.isFinite(p.nota));
   const evidencias = justificativasDaFicha(item);
-  if (mostrarJustificativas) {
-    for (const p of prioridades) {
-      const dado = evidencias.get(p.atributo);
-      if (dado) card.append(montarNotaComJustificativa(p.atributo, p.nota, dado));
-    }
+  for (const p of prioridades) {
+    const dado = evidencias.get(p.atributo);
+    if (dado) card.append(montarNotaComJustificativa(p.atributo, p.nota, dado));
   }
   const alertas = pontosEvitados(item);
   if (alertas.length) card.append(elemento('p', 'Você pediu para evitar · '
@@ -709,7 +724,8 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   }
   if (!anuncio) card.append(elemento('p', 'Sem anúncio nesta busca. O valor é uma referência da FIPE.', 'meta'));
   const analise = elemento('details', null, 'analise-oferta');
-  analise.append(elemento('summary', 'Ver análise completa'));
+  analise.open = true;
+  analise.append(elemento('summary', 'Orçamento e análise completa'));
   const detalhes = elemento('dl');
   const troca = financiamento?.troca ?? perfil.troca;
   const entrada = financiamento?.entrada ?? perfil.entrada;
@@ -758,6 +774,33 @@ function montarOferta(item, perfil, ajuste, mostrarJustificativas) {
   card.append(analise);
   return card;
 }
+function montarResumoOferta(item, perfil, ajuste) {
+  const card = elemento('article', null, 'card');
+  const ano = Number.isFinite(item.ano) ? item.ano : 'Ano a confirmar';
+  const abrir = elemento('button', 'Ver Match completo');
+  abrir.type = 'button';
+  abrir.setAttribute('aria-label', 'Ver Match completo: ' + item.nome + ' ' + ano);
+  abrir.addEventListener('click', () => {
+    botaoDoMatch = abrir;
+    conteudoMatch.replaceChildren(montarOferta(item, perfil, ajuste));
+    form.hidden = true;
+    saida.hidden = true;
+    detalheMatch.hidden = false;
+    document.getElementById('titulo-match').focus();
+  });
+  card.append(elemento('h3', item.nome), elemento('p', [item.versao, ano].filter(Boolean).join(' · '), 'meta'),
+    elemento('p', moeda.format(item.preco), 'preco'), elemento('p', item.origemPreco, 'meta'));
+  if (item.oferta) card.append(elemento('p', localDaOferta(item.oferta), 'meta'));
+  card.append(abrir);
+  return card;
+}
+document.getElementById('voltar-match').addEventListener('click', () => {
+  detalheMatch.hidden = true;
+  conteudoMatch.replaceChildren();
+  form.hidden = false;
+  saida.hidden = false;
+  botaoDoMatch.focus();
+});
 function mostrarResposta(resposta, avaliacao, perfil) {
   const resumo = document.getElementById('resumo');
   const indicacoes = resposta.resultados.slice(0, 3);
@@ -784,7 +827,7 @@ function mostrarResposta(resposta, avaliacao, perfil) {
     resumo.textContent += ' Na lista, aparecem primeiro os carros com menos pontos de atenção no que você pediu para evitar.';
   }
   document.getElementById('comparacao').replaceChildren(...(indicacoes.length > 1 ? [montarComparacao(indicacoes, perfil)] : []));
-  document.getElementById('ofertas').replaceChildren(...indicacoes.map(item => montarOferta(item, perfil, resposta.ajuste, indicacoes.length === 1)));
+  document.getElementById('ofertas').replaceChildren(...indicacoes.map(item => montarResumoOferta(item, perfil, resposta.ajuste)));
   const previa = document.getElementById('previa-troca');
   previa.replaceChildren();
   if (avaliacao) previa.append(montarPreAvaliacao(avaliacao));
