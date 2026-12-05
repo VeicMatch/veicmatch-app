@@ -575,7 +575,7 @@
 
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js"></script>
-  <script src="/previa-estoque.js"></script>
+  <script src="/previa-estoque.js?v=3"></script>
   <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1113,6 +1113,7 @@
         if (typeof item === "object") {
           opt.value = item.valor ?? item.versao;
           opt.textContent = item.rotulo ?? item.versao;
+          if (item.codigoFipe) opt.dataset.codigoFipe = item.codigoFipe;
         } else {
           opt.value = item;
           opt.textContent = item;
@@ -1465,6 +1466,7 @@
         if (!res.ok) throw new Error("Falha na consulta");
         const resposta = await res.json();
         if (resposta.ok === false || !Array.isArray(resposta.matches)) throw new Error("Resposta inválida");
+        resposta.matches = await incluirOfertasDaVersao(payload, resposta.matches);
         renderizarResultado(payload, resposta, cidade);
         estadoBusca.hidden = true;
       } catch (err) {
