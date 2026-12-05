@@ -79,7 +79,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
     <h2 id="titulo-perfil" data-titulo-etapa tabindex="-1">Como você usa o carro?</h2>
     <div class="grid">
       <label class="campo">Uso principal<select name="missao" required></select></label>
-      <label class="campo">Pessoas no uso principal<select name="pessoas" required></select><small>Conte também quem dirige. Escolha 2 para 1–2 pessoas e 4 para 3–4.</small></label>
+      <label class="campo">Quantas pessoas costumam ir no carro? Inclua quem dirige.<select name="pessoas" required></select></label>
       <label class="campo">Onde vai rodar mais?<select name="contexto" required></select></label>
       <label class="campo" id="campo-tipo-entrega" hidden>Tipo de entrega<select name="tipoEntrega" required disabled></select></label>
       <label class="campo" id="campo-aplicativo" hidden>Aplicativo de entregas<select name="aplicativo" disabled></select></label>
@@ -308,7 +308,9 @@ const estadoBusca = document.getElementById('estado-busca');
 const saida = document.getElementById('resultados');
 const detalheMatch = document.getElementById('detalhe-match');
 const conteudoMatch = document.getElementById('conteudo-match');
-let botaoDoMatch;
+let buscaDosMatchs = 0;
+let detalhesDosMatchs = [];
+let matchAberto = null;
 const botao = document.getElementById('buscar');
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -503,7 +505,9 @@ async function iniciar() {
       ...[...tiposEntrega].filter(([valor]) => config.missoes.includes(valor))
         .map(([valor, rotulo]) => new Option(rotulo, valor))
     );
-    preencher('pessoas', config.lotacoes);
+    const grupos = { 2: '1–2 pessoas', 4: '3–4 pessoas' };
+    campo('pessoas').replaceChildren(new Option('Selecione', ''),
+      ...config.lotacoes.map(valor => new Option(grupos[valor] ?? valor + ' pessoas', valor)));
     preencher('contexto', config.contextos);
     preencher('aplicativo', config.aplicativos, 'Ver todas as plataformas possíveis');
     for (const indice of [1, 2, 3]) preencher('prioridade' + indice, config.atributos);
@@ -774,33 +778,58 @@ function montarOferta(item, perfil, ajuste) {
   card.append(analise);
   return card;
 }
-function montarResumoOferta(item, perfil, ajuste) {
+function mostrarDetalheMatch(indice) {
+  const match = detalhesDosMatchs[indice];
+  if (!match) return;
+  matchAberto = match;
+  conteudoMatch.replaceChildren(montarOferta(match.item, match.perfil, match.ajuste));
+  form.hidden = true;
+  saida.hidden = true;
+  detalheMatch.hidden = false;
+  document.getElementById('titulo-match').focus();
+}
+function voltarAosMatchs() {
+  if (!matchAberto) return;
+  const botao = matchAberto.botao;
+  matchAberto = null;
+  detalheMatch.hidden = true;
+  conteudoMatch.replaceChildren();
+  form.hidden = false;
+  saida.hidden = false;
+  botao.focus();
+}
+window.addEventListener('popstate', evento => {
+  const match = evento.state?.veicmatchDetalhe;
+  if (match?.busca === buscaDosMatchs && detalhesDosMatchs[match.indice]) {
+    mostrarDetalheMatch(match.indice);
+  } else {
+    voltarAosMatchs();
+  }
+});
+document.getElementById('voltar-match').addEventListener('click', () => {
+  if (history.state?.veicmatchDetalhe?.busca === buscaDosMatchs) history.back();
+  else voltarAosMatchs();
+});
+function montarResumoOferta(item, perfil, ajuste, indice) {
   const card = elemento('article', null, 'card');
   const ano = Number.isFinite(item.ano) ? item.ano : 'Ano a confirmar';
   const abrir = elemento('button', 'Ver Match completo');
   abrir.type = 'button';
   abrir.setAttribute('aria-label', 'Ver Match completo: ' + item.nome + ' ' + ano);
+  detalhesDosMatchs[indice] = { item, perfil, ajuste, botao: abrir };
   abrir.addEventListener('click', () => {
-    botaoDoMatch = abrir;
-    conteudoMatch.replaceChildren(montarOferta(item, perfil, ajuste));
-    form.hidden = true;
-    saida.hidden = true;
-    detalheMatch.hidden = false;
-    document.getElementById('titulo-match').focus();
+    history.pushState({ veicmatchDetalhe: { busca: buscaDosMatchs, indice } }, '');
+    mostrarDetalheMatch(indice);
   });
   card.append(elemento('h3', item.nome), elemento('p', [item.versao, ano].filter(Boolean).join(' · '), 'meta'),
     elemento('p', moeda.format(item.preco), 'preco'), elemento('p', item.origemPreco, 'meta'));
   if (item.oferta) card.append(elemento('p', localDaOferta(item.oferta), 'meta'));
+  if (perfil.ano > 0 && Number.isFinite(item.ano) && item.ano < perfil.ano) {
+    card.append(elemento('p', 'Alternativa abaixo do ano escolhido (' + perfil.ano + ').', 'aviso'));
+  }
   card.append(abrir);
   return card;
 }
-document.getElementById('voltar-match').addEventListener('click', () => {
-  detalheMatch.hidden = true;
-  conteudoMatch.replaceChildren();
-  form.hidden = false;
-  saida.hidden = false;
-  botaoDoMatch.focus();
-});
 function mostrarResposta(resposta, avaliacao, perfil) {
   const resumo = document.getElementById('resumo');
   const indicacoes = resposta.resultados.slice(0, 3);
@@ -827,7 +856,10 @@ function mostrarResposta(resposta, avaliacao, perfil) {
     resumo.textContent += ' Na lista, aparecem primeiro os carros com menos pontos de atenção no que você pediu para evitar.';
   }
   document.getElementById('comparacao').replaceChildren(...(indicacoes.length > 1 ? [montarComparacao(indicacoes, perfil)] : []));
-  document.getElementById('ofertas').replaceChildren(...indicacoes.map(item => montarResumoOferta(item, perfil, resposta.ajuste)));
+  buscaDosMatchs++;
+  detalhesDosMatchs = [];
+  document.getElementById('ofertas').replaceChildren(...indicacoes.map((item, indice) =>
+    montarResumoOferta(item, perfil, resposta.ajuste, indice)));
   const previa = document.getElementById('previa-troca');
   previa.replaceChildren();
   if (avaliacao) previa.append(montarPreAvaliacao(avaliacao));
