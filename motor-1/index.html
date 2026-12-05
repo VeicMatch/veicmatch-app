@@ -347,7 +347,7 @@
 
         <div class="grid-2">
           <div class="field">
-            <label for="desejadoAnoMin">Ano mínimo desejado</label>
+            <label for="desejadoAnoMin">Ano-modelo a partir de</label>
             <select id="desejadoAnoMin" disabled>
               <option value="">Qualquer ano</option>
             </select>
@@ -366,7 +366,7 @@
           <label for="cidadeCliente">Em qual cidade do RS você está?</label>
           <input type="text" id="cidadeCliente" list="municipiosRS" autocomplete="off" placeholder="Ex.: São Leopoldo" aria-describedby="ajudaCidade" required />
           <datalist id="municipiosRS"></datalist>
-          <div class="helper" id="ajudaCidade">Digite o nome completo ou escolha uma cidade da lista. Usamos sua cidade para mostrar primeiro as lojas mais próximas.</div>
+          <div class="helper" id="ajudaCidade">Vamos priorizar ofertas perto de você. Digite o nome completo ou escolha uma cidade da lista.</div>
         </div>
 
         <section class="card previa-estoque" id="previaEstoque" aria-labelledby="tituloPreviaEstoque" hidden>
@@ -1386,9 +1386,10 @@
       },
       revisar() {
         const valor = id => document.getElementById(id).value;
-        const busca = ["desejadoMarca", "desejadoModelo", "desejadoAnoMin", "desejadoVersao"].map(valor).filter(Boolean);
+        const busca = ["desejadoMarca", "desejadoModelo", "desejadoVersao"].map(valor).filter(Boolean);
         preencherRevisao(document.getElementById("revisaoBusca"), [
           ["Carro desejado", [...new Set(busca)].join(" · ")],
+          ["Ano-modelo", valor("desejadoAnoMin") ? valor("desejadoAnoMin") + " ou mais recente" : "Qualquer ano"],
           ["Município", valor("cidadeCliente")],
           ["Veículo na troca", temCarroEl.value === "sim" ? "Sim" : "Não"],
           ["Entrada em dinheiro", formatarMoeda(valor("entradaExtra"))],
