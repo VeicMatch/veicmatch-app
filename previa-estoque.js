@@ -80,6 +80,7 @@ function configurarPreviaEstoque() {
     }
   }
 
+  cidadeClienteEl.addEventListener('input', () => atualizar());
   formulario.addEventListener('change', evento => {
     if (filtros.includes(evento.target.id) || evento.target === cidadeClienteEl) atualizar();
   });
@@ -89,29 +90,83 @@ function configurarPreviaEstoque() {
 }
 
 async function consultarOfertasSemOrcamento(payload, versao, cancelamento) {
-  const limite = AbortSignal.timeout(15000);
-  try {
-    const consulta = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        registrarHistorico: false,
-        cidadeCliente: payload.cidadeCliente,
-        temCarro: false,
-        desejadoMarca: payload.desejadoMarca,
-        desejadoModelo: payload.desejadoModelo,
-        desejadoAnoMin: payload.desejadoAnoMin,
-        desejadoVersao: versao,
-        entradaExtra: 0,
-        parcelaMax: 0
-      }),
-      signal: cancelamento ? AbortSignal.any([limite, cancelamento]) : limite
-    });
-    if (!consulta.ok) return null;
-    const dados = await consulta.json();
+  const limite = AbortSignal.timeout(45000);
+  const signal = cancelamento ? AbortSignal.any([limite, cancelamento]) : limite;
+  const filtros = {
+    ...payload, desejadoVersao: versao, temCarro: false,
+    entradaExtra: 0, parcelaMax: 0, registrarHistorico: false
+  };
+  const ofertas = fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify(filtros),
+    signal
+  }).then(async resposta => {
+    if (!resposta.ok) return null;
+    const dados = await resposta.json();
     return dados.ok !== false && Array.isArray(dados.matches) ? dados.matches : null;
-  } catch {
-    return null;
-  }
+  }).catch(() => null);
+
+  // As duas consultas podem demorar. A busca por FIPE começa junto da busca pelo nome.
+  return incluirOfertasDaVersao(filtros, ofertas, signal);
 }
 
 document.addEventListener('DOMContentLoaded', configurarPreviaEstoque);
+
+async function incluirOfertasDaVersao(payload, ofertas, cancelamento) {
+  if (!payload.desejadoVersao) return ofertas;
+  const opcao = document.getElementById('desejadoVersao').selectedOptions[0];
+  const codigoFipe = opcao?.value === payload.desejadoVersao ? opcao.dataset.codigoFipe : '';
+  if (!codigoFipe) return ofertas;
+
+  const limite = AbortSignal.timeout(45000);
+  const signal = cancelamento ? AbortSignal.any([cancelamento, limite]) : limite;
+  try {
+    const { whatsappCliente, nomeCliente, ...filtros } = payload;
+    const resposta = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ ...filtros, desejadoVersao: '', registrarHistorico: false }),
+      signal
+    });
+    if (!resposta.ok) return ofertas;
+    const dados = await resposta.json();
+    if (dados.ok === false || !Array.isArray(dados.matches)) return ofertas;
+    const ofertasExatas = await ofertas;
+    const recuperadas = (await Promise.all(
+      Array.from({ length: Math.ceil(dados.matches.length / 200) }, async (_, indice) => {
+        const lote = dados.matches.slice(indice * 200, (indice + 1) * 200);
+        const resultado = await fetch('/api/versao-estoque', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigoFipe,
+            ofertas: lote.map(({ idAnuncio, url, ano }) => ({ idAnuncio, url, ano }))
+          }),
+          signal
+        });
+        if (!resultado.ok) throw new Error('Falha ao confirmar as versões');
+        const { posicoes } = await resultado.json();
+        return posicoes.map(posicao => lote[posicao]);
+      })
+    )).flat();
+    return reunirOfertasDaVersao(ofertasExatas ?? [], recuperadas);
+  } catch {
+    return ofertas;
+  }
+}
+
+function reunirOfertasDaVersao(ofertas, estoque) {
+  function chaves(carro) {
+    const id = String(carro.idAnuncio || '').trim();
+    const url = String(carro.url || '').trim().replace(/#.*$/, '').replace(/\/+(?=\?|$)/, '');
+    return [id && 'id:' + id, url && 'url:' + url].filter(Boolean);
+  }
+
+  const vistos = new Set(ofertas.flatMap(chaves));
+  const recuperadas = estoque.filter(carro => {
+    const chavesCarro = chaves(carro);
+    if (chavesCarro.some(chave => vistos.has(chave))) return false;
+    chavesCarro.forEach(chave => vistos.add(chave));
+    return true;
+  });
+  return [...ofertas, ...recuperadas];
+}
