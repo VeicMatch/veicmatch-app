@@ -1,56 +1,15 @@
-function configurarBuscaMarca(select, consultarEstoque) {
+function configurarBuscaMarca(select) {
   const campo = document.getElementById("buscaMarca");
   const lista = document.getElementById("listaMarcas");
   const aviso = document.getElementById("avisoBuscaMarca");
-  const estoque = new Map();
-  const consultas = new Set();
-  const falhas = new Set();
   let opcoes = [];
   let ativa = -1;
-  let timer;
   let interagindoNaLista = false;
 
   const normalizar = texto => texto.normalize("NFD").replace(/\p{M}/gu, "")
     .toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]/g, "");
 
-  function sinalizar(opcao) {
-    const estado = estoque.get(opcao.dataset.marca);
-    opcao.classList.toggle("marca-com-estoque", estado === true);
-    opcao.lastElementChild.textContent = estado === true ? "Em estoque" : estado === false ? "Sem estoque" : "";
-  }
-
-  function atualizarEstoque(marca, disponivel) {
-    estoque.set(marca, disponivel);
-    for (const opcao of opcoes) {
-      if (opcao.dataset.marca === marca) sinalizar(opcao);
-    }
-  }
-
-  function consultarVisiveis() {
-    clearTimeout(timer);
-    if (lista.hidden) return;
-    timer = setTimeout(() => {
-      const limites = lista.getBoundingClientRect();
-      for (const opcao of opcoes) {
-        if (consultas.size >= 4) break;
-        const marca = opcao.dataset.marca;
-        const posicao = opcao.getBoundingClientRect();
-        if (posicao.bottom <= limites.top || posicao.top >= limites.bottom ||
-            estoque.has(marca) || consultas.has(marca) || falhas.has(marca)) continue;
-        consultas.add(marca);
-        consultarEstoque(marca, AbortSignal.timeout(25000))
-          .then(disponivel => atualizarEstoque(marca, disponivel))
-          .catch(() => falhas.add(marca))
-          .finally(() => {
-            consultas.delete(marca);
-            consultarVisiveis();
-          });
-      }
-    }, 200);
-  }
-
   function fechar() {
-    clearTimeout(timer);
     lista.hidden = true;
     aviso.hidden = true;
     campo.setAttribute("aria-expanded", "false");
@@ -62,9 +21,6 @@ function configurarBuscaMarca(select, consultarEstoque) {
     const termo = normalizar(filtro);
     const marcas = Array.from(select.options).filter(opcao =>
       opcao.value && normalizar(opcao.textContent).includes(termo));
-    if (!termo) {
-      marcas.sort((a, b) => Number(estoque.get(b.value) === true) - Number(estoque.get(a.value) === true));
-    }
     ativa = -1;
     campo.removeAttribute("aria-activedescendant");
     opcoes = marcas.map(({ value, textContent }, indice) => {
@@ -75,8 +31,10 @@ function configurarBuscaMarca(select, consultarEstoque) {
       opcao.setAttribute("aria-selected", String(select.value === value));
       const nome = document.createElement("span");
       nome.textContent = textContent;
-      opcao.append(nome, document.createElement("small"));
-      sinalizar(opcao);
+      const estado = document.createElement("small");
+      estado.textContent = "Em estoque";
+      opcao.classList.add("marca-com-estoque");
+      opcao.append(nome, estado);
       return opcao;
     });
     lista.replaceChildren(...opcoes);
@@ -84,7 +42,6 @@ function configurarBuscaMarca(select, consultarEstoque) {
     aviso.hidden = opcoes.length > 0 || !filtro.trim();
     campo.setAttribute("aria-expanded", String(!lista.hidden));
     lista.scrollTop = 0;
-    consultarVisiveis();
   }
 
   function sincronizar() {
@@ -99,7 +56,6 @@ function configurarBuscaMarca(select, consultarEstoque) {
   }
 
   campo.addEventListener("focus", () => {
-    falhas.clear();
     if (select.value) campo.select();
     mostrar(select.value ? "" : campo.value);
   });
@@ -134,7 +90,6 @@ function configurarBuscaMarca(select, consultarEstoque) {
     interagindoNaLista = false;
     if (opcao) escolher(opcao);
   });
-  lista.addEventListener("scroll", consultarVisiveis, { passive: true });
   campo.addEventListener("keydown", evento => {
     if (evento.isComposing) return;
     if (evento.key === "Escape" && !lista.hidden) {
@@ -163,15 +118,4 @@ function configurarBuscaMarca(select, consultarEstoque) {
     fechar();
   }));
 
-  const catalogo = fetch("/marcas-estoque.json", { signal: AbortSignal.timeout(3000) })
-    .then(resposta => resposta.ok ? resposta.json() : null)
-    .then(dados => {
-      if (!dados?.consultadoEm || Date.now() - dados.consultadoEm > 24 * 60 * 60 * 1000) return null;
-      for (const [marca, disponivel] of Object.entries(dados.marcas)) {
-        if (!estoque.has(marca)) atualizarEstoque(marca, disponivel);
-      }
-      return dados.catalogo;
-    }).catch(() => null);
-
-  return { atualizarEstoque, catalogo };
 }
