@@ -290,17 +290,36 @@
     .previa-estoque h3, .previa-estoque h4, .previa-estoque p { margin: 0; }
     .previa-estoque h3 { color: var(--primary); font-size: 16px; }
     .previa-estoque .helper { margin-top: 6px; }
-    .previa-estoque-oferta {
+    #ofertaPreviaEstoque {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: 12px;
-      margin: 10px 0;
+      gap: 6px;
+      max-height: 22rem;
+      overflow-y: auto;
+      margin-top: 8px;
+      padding: 2px;
     }
-    .previa-estoque-oferta h4 { overflow-wrap: anywhere; }
-    .previa-estoque-oferta .match-fotos-miniatura { max-height: 135px; }
+    .previa-estoque-opcao {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1.65fr) auto minmax(0, 1fr) minmax(0, 1.05fr);
+      align-items: center;
+      gap: 6px;
+      padding: 8px 6px;
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--vm-campo);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .previa-estoque-opcao input { width: auto; margin: 0; accent-color: var(--accent); }
+    .previa-estoque-opcao:has(:checked) { border-color: var(--accent); background: var(--vm-azul-hover-claro); }
+    .previa-estoque-opcao:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .previa-estoque-opcao:has(:disabled) { cursor: default; }
     .previa-estoque-preco { color: var(--accent); font-weight: 750; }
-    .previa-estoque-oferta p + p { margin-top: 2px; }
+    #fotosOfertaEscolhida { max-width: 240px; margin-top: 10px; }
+    #fotosOfertaEscolhida:empty { display: none; }
+    #fotosOfertaEscolhida .match-fotos-miniatura { max-height: 135px; }
 
     #listaMarcas { max-height: 14rem; overflow-y: auto; list-style: none; padding: 0; margin: 4px 0 0; border: 1px solid #d5dfe9; border-radius: 8px; }
     #listaMarcas li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; }
@@ -377,8 +396,9 @@
 
         <section class="card previa-estoque" id="previaEstoque" aria-labelledby="tituloPreviaEstoque" hidden>
           <h3 id="tituloPreviaEstoque">Prévia do estoque</h3>
-          <div id="ofertaPreviaEstoque" hidden></div>
-          <p class="helper" id="estadoPreviaEstoque" role="status"></p>
+          <p class="helper" id="estadoPreviaEstoque" role="status" tabindex="-1"></p>
+          <div id="ofertaPreviaEstoque" role="radiogroup" aria-labelledby="tituloPreviaEstoque" aria-describedby="estadoPreviaEstoque" hidden></div>
+          <div id="fotosOfertaEscolhida"></div>
           <button type="button" class="btn-ajustar-busca" id="repetirPreviaEstoque" hidden>Recarregar prévia</button>
         </section>
       </div>
@@ -535,6 +555,7 @@
       <!-- BLOCO 3: CONDIÇÃO FINANCEIRA -->
       <div class="card" data-etapa="Orçamento e identificação">
         <div class="section-title" data-titulo-etapa tabindex="-1">CAPACIDADE DE PAGAMENTO</div>
+        <p class="summary-box" id="resumoOfertaEscolhida" hidden></p>
 
         <div class="grid-2">
           <div class="field">
@@ -582,7 +603,7 @@
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js?v=2"></script>
   <script src="/identificacao-loja.js?v=2"></script>
-  <script src="/previa-estoque.js?v=7"></script>
+  <script src="/previa-estoque.js?v=8"></script>
   <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1376,6 +1397,7 @@
             return { campo: cidadeClienteEl, mensagem: "Confira o nome completo ou escolha um município do RS na lista." };
           }
           cidadeClienteEl.value = cidade[0];
+          return previaEstoque.validarEscolha();
         }
         if (etapa === "Troca" && temCarroEl.value === "sim" &&
           ["atualMarca", "atualModelo", "atualAno", "atualVersao"].some(id => !campo(id).value)) {
@@ -1385,7 +1407,9 @@
       revisar() {
         const valor = id => document.getElementById(id).value;
         const busca = ["desejadoMarca", "desejadoModelo", "desejadoVersao"].map(valor).filter(Boolean);
+        const oferta = previaEstoque.ofertaEscolhida();
         preencherRevisao(document.getElementById("revisaoBusca"), [
+          ["Oferta escolhida", oferta ? [tituloOferta(oferta), formatarMoeda(oferta.preco), nomeDaLojaDaOferta(oferta)].join(" · ") : "A confirmar"],
           ["Carro desejado", [...new Set(busca)].join(" · ")],
           ["Ano-modelo", valor("desejadoAnoMin") ? valor("desejadoAnoMin") + " ou mais recente" : "Qualquer ano"],
           ["Município", valor("cidadeCliente")],
@@ -1410,6 +1434,11 @@
         return;
       }
       cidadeClienteEl.value = cidade[0];
+      const ofertaEscolhida = previaEstoque.ofertaEscolhida();
+      if (!ofertaEscolhida) {
+        etapasBusca.abrirCampo(previaEstoque.validarEscolha().campo);
+        return;
+      }
       const btn = document.getElementById("btnBuscar");
       if (btn.disabled) return;
       const estadoBusca = document.getElementById("estadoBusca");
@@ -1465,7 +1494,7 @@
         const resposta = await res.json();
         if (resposta.ok === false || !Array.isArray(resposta.matches)) throw new Error("Resposta inválida");
         resposta.matches = await incluirOfertasDaVersao(payload, resposta.matches);
-        renderizarResultado(payload, resposta);
+        renderizarResultado(payload, resposta, ofertaEscolhida);
         estadoBusca.hidden = true;
       } catch (err) {
         estadoBusca.textContent = err.name === "TimeoutError"
@@ -1558,7 +1587,7 @@
       }
     }
 
-    function renderizarResultado(payload, resposta) {
+    function renderizarResultado(payload, resposta, ofertaEscolhida) {
       const box = document.getElementById("resultado");
       const resumo = document.getElementById("resumoFinanceiro");
       const lista = document.getElementById("listaMatches");
@@ -1570,28 +1599,25 @@
         : '';
       const contato = { cidade: payload.cidadeCliente, parcela: payload.parcelaMax,
         entrada: payload.entradaExtra, trocaAvaliada, veiculoTroca, troca, idMatch: resposta.idMatch };
-      const matches = filtrarOfertasDaCidade(resposta.matches, payload.cidadeCliente, payload.desejadoAnoMin)
-        .map(carro => ({ carro, contato }));
+      const oferta = filtrarOfertasDaCidade(resposta.matches, payload.cidadeCliente, payload.desejadoAnoMin)
+        .find(carro => Number(carro.preco) > 0 && mesmaOferta(carro, ofertaEscolhida));
       const carroNaTroca = tituloOferta({ modelo: [payload.atualMarca, payload.atualModelo].filter(Boolean).join(" "), ano: payload.atualAno });
       renderizarResumoSimulacao(payload, resposta.avaliacaoTroca, carroNaTroca);
-      observarFotos?.disconnect();
       lista.replaceChildren();
 
-      if (matches.length > 0) {
-        const quantidade = matches.length === 1 ? "1 oferta" : `${matches.length} ofertas`;
-        resumo.textContent = `${quantidade} em ${payload.cidadeCliente}. Confirme a disponibilidade com a loja.`;
-        lista.append(criarOferta(matches[0]));
-        adicionarGrupoOfertas(lista, "Ver mais ofertas na cidade", matches.slice(1));
+      if (oferta) {
+        resumo.textContent = `Oferta escolhida em ${payload.cidadeCliente}. Confirme a disponibilidade com a loja.`;
+        lista.append(criarOferta({ carro: oferta, contato }));
       } else {
-        const [filtro, rotulo] = payload.desejadoVersao ? ["desejadoVersao", "Rever a versão"]
-          : payload.desejadoAnoMin ? ["desejadoAnoMin", "Rever o ano"] : ["entradaExtra", "Rever o orçamento"];
-        resumo.textContent = `Sem ofertas em ${payload.cidadeCliente} para esses filtros e orçamento.`;
-        const ajustar = document.createElement("button");
-        ajustar.type = "button";
-        ajustar.className = "btn-ajustar-busca";
-        ajustar.textContent = rotulo;
-        ajustar.addEventListener("click", () => etapasBusca.abrirCampo(document.getElementById(filtro)));
-        lista.append(ajustar);
+        resumo.textContent = `A oferta escolhida não apareceu para esse orçamento em ${payload.cidadeCliente}.`;
+        for (const [filtro, rotulo] of [["entradaExtra", "Rever o orçamento"], ["estadoPreviaEstoque", "Escolher outra oferta"]]) {
+          const ajustar = document.createElement("button");
+          ajustar.type = "button";
+          ajustar.className = "btn-ajustar-busca";
+          ajustar.textContent = rotulo;
+          ajustar.addEventListener("click", () => etapasBusca.abrirCampo(document.getElementById(filtro)));
+          lista.append(ajustar);
+        }
       }
 
       if (resposta.historicoSalvo === false) {
@@ -1605,25 +1631,7 @@
       box.scrollIntoView({ behavior: "smooth" });
     }
 
-    function adicionarGrupoOfertas(lista, rotulo, ofertas, { criarCartao = criarOferta } = {}) {
-      if (!ofertas.length) return;
-      const grupo = document.createElement("details");
-      grupo.className = "mais-matches";
-      const titulo = document.createElement("summary");
-      titulo.textContent = `${rotulo} (${ofertas.length})`;
-      grupo.append(titulo);
-      lista.append(grupo);
-
-      function mostrarOfertas() {
-        if (!grupo.open) return;
-        grupo.removeEventListener("toggle", mostrarOfertas);
-        grupo.append(...ofertas.map(criarCartao));
-      }
-
-      grupo.addEventListener("toggle", mostrarOfertas);
-    }
-
-    function tituloOferta(carro) {
+    function tituloOferta(carro, incluirAno = true) {
       const ano = Number(carro.ano);
       let nome = String(carro.modelo || "").trim();
       if (ano >= 1900 && ano <= 2100) nome = nome.replace(new RegExp(`\\b${ano}\\b`, "g"), " ");
@@ -1632,7 +1640,7 @@
         .replace(/\b([\wÀ-ÿ]+)\s+\1\b/gi, "$1")
         .replace(/(\bFlex\b.*)\bFlex\b\s*$/i, "$1")
         .replace(/\s{2,}/g, " ").trim();
-      return [nome, ano >= 1900 && ano <= 2100 ? ano : ""].filter(Boolean).join(" ");
+      return [nome, incluirAno && ano >= 1900 && ano <= 2100 ? ano : ""].filter(Boolean).join(" ");
     }
 
     const fotosPorCarregar = new WeakMap();
@@ -1764,6 +1772,7 @@
       link.textContent = 'Falar com a loja no WhatsApp';
       return link;
     }
+    const previaEstoque = configurarPreviaEstoque();
   </script>
 </body>
 </html>

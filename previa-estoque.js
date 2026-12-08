@@ -5,6 +5,8 @@ function configurarPreviaEstoque() {
   const previa = document.getElementById('previaEstoque');
   const estado = document.getElementById('estadoPreviaEstoque');
   const ofertas = document.getElementById('ofertaPreviaEstoque');
+  const fotos = document.getElementById('fotosOfertaEscolhida');
+  const resumo = document.getElementById('resumoOfertaEscolhida');
   const repetir = document.getElementById('repetirPreviaEstoque');
   const filtros = ['desejadoMarca', 'desejadoModelo', 'desejadoAnoMin', 'desejadoVersao'];
   const campos = filtros.map(id => document.getElementById(id));
@@ -20,11 +22,27 @@ function configurarPreviaEstoque() {
     estado.textContent = texto;
     estado.classList.toggle('busca-em-andamento', buscando);
   }
-  const orcamento = document.getElementById('entradaExtra').closest('[data-etapa]');
-  new MutationObserver(() => {
-    if (orcamento.hidden) veiculo.insertBefore(previa, veiculo.querySelector('.etapas-acoes'));
-    else orcamento.prepend(previa);
-  }).observe(orcamento, { attributes: true, attributeFilter: ['hidden'] });
+  let ofertaEscolhida;
+
+  function selecionarOferta(carro) {
+    if (ofertaEscolhida !== carro) document.getElementById('resultado').style.display = 'none';
+    ofertaEscolhida = carro;
+    resumo.hidden = !carro;
+    resumo.textContent = carro ? 'Oferta escolhida: ' + dadosOferta(carro).join(' · ') : '';
+    if (fotos.firstElementChild) observarFotos?.unobserve(fotos.firstElementChild);
+    fotos.replaceChildren();
+    if (carro) fotos.append(criarFotosOferta(carro, tituloOferta(carro)));
+  }
+
+  function validarEscolha() {
+    if (ofertaEscolhida) return;
+    const primeiraOpcao = ofertas.querySelector('input:not(:disabled)');
+    return {
+      campo: primeiraOpcao || (repetir.hidden ? estado : repetir),
+      mensagem: primeiraOpcao ? 'Escolha uma oferta para seguir com a simulação.' : estado.textContent
+    };
+  }
+
   let consulta;
   let espera;
   let chaveAtual;
@@ -37,6 +55,7 @@ function configurarPreviaEstoque() {
     chaveAtual = chave;
     consulta?.abort();
     clearTimeout(espera);
+    selecionarOferta(null);
     ofertas.replaceChildren();
     ofertas.hidden = repetir.hidden = true;
     previa.hidden = !marca || !modelo;
@@ -76,12 +95,20 @@ function configurarPreviaEstoque() {
         etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
         return;
       }
-      ofertas.append(criarCartaoPrevia(carros[0], cidade));
-      adicionarGrupoOfertas(ofertas, 'Ver mais ofertas na cidade', carros.slice(1),
-        { criarCartao: carro => criarCartaoPrevia(carro, cidade) });
+      const podeSimular = carros.map(carro => Number(carro.preco) > 0 && chavesDaOferta(carro).length > 0);
+      carros.forEach((carro, indice) => ofertas.append(criarOpcao(carro, podeSimular[indice])));
       ofertas.hidden = false;
       const quantidade = carros.length === 1 ? '1 oferta' : `${carros.length} ofertas`;
-      mostrarEstado(`${quantidade} em ${cidade}.`);
+      if (!podeSimular.includes(true)) {
+        mostrarEstado(`${quantidade} em ${cidade}, com preço ou anúncio a confirmar.`);
+        etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
+        return;
+      }
+      mostrarEstado(`${quantidade} em ${cidade}. Escolha uma oferta para simular.`);
+      if (carros.length === 1) {
+        ofertas.querySelector('input').checked = true;
+        selecionarOferta(carros[0]);
+      }
     } catch {
       if (atual.signal.aborted) return;
       mostrarEstado('Não foi possível consultar o estoque.');
@@ -89,23 +116,31 @@ function configurarPreviaEstoque() {
     }
   }
 
-  function criarCartaoPrevia(carro, cidade) {
-    const cartao = document.createElement('article');
-    cartao.className = 'previa-estoque-oferta';
-    const nome = tituloOferta(carro);
-    const titulo = document.createElement('h4');
-    titulo.textContent = nome;
-    const preco = document.createElement('p');
-    preco.className = 'previa-estoque-preco';
-    preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar';
-    const municipio = document.createElement('p');
-    municipio.textContent = cidade;
-    const dados = document.createElement('div');
-    const loja = document.createElement('p');
-    loja.textContent = nomeDaLojaDaOferta(carro);
-    dados.append(titulo, preco, municipio, loja);
-    cartao.append(criarFotosOferta(carro, nome), dados);
-    return cartao;
+  function criarOpcao(carro, podeSimular) {
+    const linha = document.createElement('label');
+    linha.className = 'previa-estoque-opcao';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'ofertaEstoque';
+    radio.disabled = !podeSimular;
+    radio.addEventListener('change', () => selecionarOferta(carro));
+    linha.append(radio);
+    for (const [indice, valor] of dadosOferta(carro).entries()) {
+      const campo = document.createElement('span');
+      campo.textContent = valor;
+      if (indice === 2) campo.className = 'previa-estoque-preco';
+      linha.append(campo);
+    }
+    return linha;
+  }
+
+  function dadosOferta(carro) {
+    return [
+      tituloOferta(carro, false),
+      carro.ano || 'Ano a confirmar',
+      Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar',
+      nomeDaLojaDaOferta(carro)
+    ];
   }
 
   cidadeClienteEl.addEventListener('input', () => atualizar());
@@ -115,6 +150,7 @@ function configurarPreviaEstoque() {
   formulario.addEventListener('reset', () => queueMicrotask(atualizar));
   repetir.addEventListener('click', () => atualizar(true));
   atualizar();
+  return { ofertaEscolhida: () => ofertaEscolhida, validarEscolha };
 }
 
 async function consultarOfertasSemOrcamento(payload, versao, cancelamento) {
@@ -137,8 +173,6 @@ async function consultarOfertasSemOrcamento(payload, versao, cancelamento) {
   // As duas consultas podem demorar. A busca por FIPE começa junto da busca pelo nome.
   return incluirOfertasDaVersao(filtros, ofertas, signal);
 }
-
-document.addEventListener('DOMContentLoaded', configurarPreviaEstoque);
 
 async function incluirOfertasDaVersao(payload, ofertas, cancelamento) {
   if (!payload.desejadoVersao) return ofertas;
@@ -182,16 +216,24 @@ async function incluirOfertasDaVersao(payload, ofertas, cancelamento) {
   }
 }
 
-function reunirOfertasDaVersao(ofertas, estoque) {
-  function chaves(carro) {
-    const id = String(carro.idAnuncio || '').trim();
-    const url = String(carro.url || '').trim().replace(/#.*$/, '').replace(/\/+(?=\?|$)/, '');
-    return [id && 'id:' + id, url && 'url:' + url].filter(Boolean);
-  }
+function chavesDaOferta(carro) {
+  const id = String(carro.idAnuncio || '').trim();
+  const url = String(carro.url || '').trim().replace(/#.*$/, '').replace(/\/+(?=\?|$)/, '');
+  return [id && 'id:' + id, url && 'url:' + url].filter(Boolean);
+}
 
-  const vistos = new Set(ofertas.flatMap(chaves));
+function mesmaOferta(a, b) {
+  const idA = String(a.idAnuncio || '').trim();
+  const idB = String(b.idAnuncio || '').trim();
+  if (idA && idB) return idA === idB;
+  const urls = chavesDaOferta(b).filter(chave => chave.startsWith('url:'));
+  return chavesDaOferta(a).some(chave => urls.includes(chave));
+}
+
+function reunirOfertasDaVersao(ofertas, estoque) {
+  const vistos = new Set(ofertas.flatMap(chavesDaOferta));
   const recuperadas = estoque.filter(carro => {
-    const chavesCarro = chaves(carro);
+    const chavesCarro = chavesDaOferta(carro);
     if (chavesCarro.some(chave => vistos.has(chave))) return false;
     chavesCarro.forEach(chave => vistos.add(chave));
     return true;
