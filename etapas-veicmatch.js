@@ -20,7 +20,19 @@ function configurarEtapas(formulario, { validar, revisar }) {
   voltar.textContent = 'Voltar';
   acoes.append(voltar, avancar);
 
+  const acoesAlternativas = new Map();
   let atual = 0;
+
+  function atualizarRotuloAvancar() {
+    const etapa = etapas[atual];
+    avancar.textContent = acoesAlternativas.get(etapa)?.rotulo || etapa.dataset.rotuloAvancar || 'Continuar';
+  }
+
+  function definirAcaoAvancar(etapa, acao) {
+    if (acao) acoesAlternativas.set(etapa, acao);
+    else acoesAlternativas.delete(etapa);
+    if (etapa === etapas[atual]) atualizarRotuloAvancar();
+  }
   function mostrar(indice, focar = true) {
     atual = indice;
     const etapa = etapas[atual];
@@ -32,7 +44,7 @@ function configurarEtapas(formulario, { validar, revisar }) {
     erro.hidden = true;
     etapas.forEach((painel, posicao) => { painel.hidden = posicao !== atual; });
     voltar.hidden = atual === 0;
-    avancar.textContent = etapa.dataset.rotuloAvancar || 'Continuar';
+    atualizarRotuloAvancar();
     avancar.hidden = atual === etapas.length - 1;
     etapa.append(acoes);
     if (avancar.hidden) revisar();
@@ -67,7 +79,9 @@ function configurarEtapas(formulario, { validar, revisar }) {
   }
 
   function continuar() {
-    if (conferir(atual)) mostrar(atual + 1);
+    const alternativa = acoesAlternativas.get(etapas[atual]);
+    if (alternativa) alternativa.executar();
+    else if (conferir(atual)) mostrar(atual + 1);
   }
 
   formulario.noValidate = true;
@@ -93,7 +107,7 @@ function configurarEtapas(formulario, { validar, revisar }) {
   voltar.addEventListener('click', () => { if (!envio.disabled) mostrar(atual - 1); });
   avancar.addEventListener('click', continuar);
   mostrar(0, false);
-  return { abrirCampo, reiniciar: () => mostrar(0) };
+  return { abrirCampo, definirAcaoAvancar, reiniciar: () => mostrar(0) };
 }
 
 function preencherRevisao(lista, linhas) {

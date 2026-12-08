@@ -63,7 +63,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 
 </style>
 <link rel="stylesheet" href="/fotos-match.css">
-<link rel="stylesheet" href="/etapas-veicmatch.css?v=3">
+<link rel="stylesheet" href="/etapas-veicmatch.css?v=4">
 </head>
 <body>
 <header>
@@ -978,7 +978,8 @@ form.addEventListener('submit', async evento => {
   saida.hidden = true;
   botao.disabled = true;
   botao.textContent = 'Procurando no estoque…';
-  estadoBusca.textContent = 'Consultando o estoque e conferindo seu orçamento…';
+  estadoBusca.classList.add('busca-em-andamento');
+  estadoBusca.textContent = 'Buscando carros…';
   const demora = setTimeout(() => {
     estadoBusca.textContent = 'A busca ainda está em andamento. Suas respostas continuam nesta tela.';
   }, 8000);
@@ -992,6 +993,7 @@ form.addEventListener('submit', async evento => {
     estadoBusca.focus();
   } finally {
     clearTimeout(demora);
+    estadoBusca.classList.remove('busca-em-andamento');
     botao.disabled = false;
     botao.textContent = 'Buscar meu Match';
   }

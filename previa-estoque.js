@@ -9,6 +9,17 @@ function configurarPreviaEstoque() {
   const filtros = ['desejadoMarca', 'desejadoModelo', 'desejadoAnoMin', 'desejadoVersao'];
   const campos = filtros.map(id => document.getElementById(id));
   const veiculo = previa.closest('[data-etapa]');
+  const buscarOutro = {
+    rotulo: 'Buscar outro carro',
+    executar() {
+      const marca = campoMarcaDesejada();
+      etapasBusca.abrirCampo(marca);
+    }
+  };
+  function mostrarEstado(texto, buscando = false) {
+    estado.textContent = texto;
+    estado.classList.toggle('busca-em-andamento', buscando);
+  }
   const orcamento = document.getElementById('entradaExtra').closest('[data-etapa]');
   new MutationObserver(() => {
     if (orcamento.hidden) veiculo.insertBefore(previa, veiculo.querySelector('.etapas-acoes'));
@@ -29,7 +40,8 @@ function configurarPreviaEstoque() {
     oferta.replaceChildren();
     oferta.hidden = repetir.hidden = true;
     previa.hidden = !marca || !modelo;
-    estado.textContent = previa.hidden ? '' : 'Buscando uma oferta no estoque…';
+    etapasBusca.definirAcaoAvancar(veiculo, null);
+    mostrarEstado(previa.hidden ? '' : 'Buscando carros…', !previa.hidden);
     if (previa.hidden) return;
     espera = setTimeout(() => pesquisar({ marca, modelo, ano, versao, cidade }), 450);
   }
@@ -48,12 +60,13 @@ function configurarPreviaEstoque() {
       const carros = await consultarOfertasSemOrcamento(filtros, versao, atual.signal);
       if (atual.signal.aborted) return;
       if (carros === null) {
-        estado.textContent = 'Não foi possível carregar a prévia. Você pode continuar com a busca.';
+        mostrarEstado('Não foi possível consultar o estoque.');
         repetir.hidden = false;
         return;
       }
       if (!carros.length) {
-        estado.textContent = 'Sem oferta para esses filtros na prévia. Você pode continuar com a busca.';
+        mostrarEstado('Sem oferta para esses filtros.');
+        etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
         return;
       }
       const carro = cidade ? ordenarPorProximidade(carros, cidade)[0].carro : carros[0];
@@ -72,10 +85,10 @@ function configurarPreviaEstoque() {
       dados.append(titulo, preco, municipio, loja);
       oferta.append(criarFotosOferta(carro, nome), dados);
       oferta.hidden = false;
-      estado.textContent = '';
+      mostrarEstado('');
     } catch {
       if (atual.signal.aborted) return;
-      estado.textContent = 'Não foi possível carregar a prévia. Você pode continuar com a busca.';
+      mostrarEstado('Não foi possível consultar o estoque.');
       repetir.hidden = false;
     }
   }
