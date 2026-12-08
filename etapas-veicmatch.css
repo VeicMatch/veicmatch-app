@@ -28,6 +28,15 @@
 .etapas-acoes button:first-child:not(:disabled):hover { background: var(--vm-azul-claro); }
 .etapas-acoes button:disabled { opacity: .65; cursor: wait; }
 .etapas-acoes button:focus-visible { outline: 3px solid var(--vm-azul); outline-offset: 2px; }
+.busca-em-andamento {
+  color: var(--vm-azul-escuro);
+  font-weight: 750;
+  background: var(--vm-azul-hover-claro);
+  border-left: 3px solid var(--vm-azul);
+  border-radius: .4rem;
+  padding: .45rem .65rem;
+}
+
 .etapas-erro { margin: .5rem 0 0; color: #9f1239; }
 .etapas-revisao { margin: 0 0 1rem; }
 .etapas-revisao dt { font-weight: 700; }
