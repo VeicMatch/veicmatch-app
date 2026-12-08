@@ -363,6 +363,7 @@
             <select id="desejadoMarca" aria-describedby="estadoEstoqueMarca" required>
               <option value="">Carregando marcas...</option>
             </select>
+            <button type="button" class="btn-ajustar-busca" id="repetirMarcasAtivas" hidden>Recarregar marcas em estoque</button>
             <p class="helper" id="estadoEstoqueMarca" role="status"></p>
             <button type="button" class="btn-ajustar-busca" id="repetirEstoqueMarca" hidden>Tentar novamente</button>
           </div>
@@ -627,7 +628,7 @@
   <script src="/identificacao-loja.js?v=2"></script>
   <script src="/previa-estoque.js?v=10"></script>
   <script src="/jornada-motor-1.js?v=2"></script>
-  <script src="/busca-marca.js"></script>
+  <script src="/busca-marca.js?v=2"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
     // https://zee.rs.gov.br/server/rest/services/1_RSAGUAS/Mapa_basico_SIGRSAGUA/FeatureServer/1
@@ -1141,16 +1142,6 @@
       return json.dados || [];
     }
 
-    async function consultarEstoqueMarca(marca, signal) {
-      const qs = new URLSearchParams({ action: "estoqueMarca", marca });
-      const resposta = await fetch(`${APPS_SCRIPT_URL}?${qs}`, { signal, cache: "no-store" });
-      const estoque = await resposta.json();
-      if (!resposta.ok || !estoque.ok || typeof estoque.disponivel !== "boolean") {
-        throw new Error("Estoque indisponível para consulta.");
-      }
-      return estoque.disponivel;
-    }
-
     function preencherSelect(selectEl, itens, placeholder, manterVazio = false) {
       selectEl.innerHTML = "";
       const opt0 = document.createElement("option");
@@ -1188,10 +1179,11 @@
       versao.focus();
     });
 
-    let buscaMarca;
+
 
     function campoMarcaDesejada() {
-      return document.getElementById(buscaMarca ? "buscaMarca" : "desejadoMarca");
+      return document.getElementById("seletorBuscaMarca").hidden
+        ? document.getElementById("desejadoMarca") : document.getElementById("buscaMarca");
     }
 
     function configurarCascata(prefixo, opcionalVersao = false) {
@@ -1274,7 +1266,6 @@
           ]);
           if (consulta.signal.aborted) return;
           if (ofertas === null) throw new Error("Estoque indisponível");
-          buscaMarca?.atualizarEstoque(marca, ofertas.length > 0);
           const disponiveis = modelosComEstoque(marca, modelos, ofertas);
           preencherSelect(elModelo, disponiveis.map(modelo =>
             ({ valor: modelo, rotulo: modelo.toLocaleUpperCase("pt-BR") })),
@@ -1325,30 +1316,42 @@
       });
     }
 
-    window.addEventListener("DOMContentLoaded", async () => {
-      configurarCascata("atual", false);
-      configurarCascata("desejado", true);
-
+    async function carregarMarcasAtivas() {
+      const seletor = document.getElementById("desejadoMarca");
+      const repetir = document.getElementById("repetirMarcasAtivas");
+      repetir.hidden = true;
+      preencherSelect(seletor, [], "Consultando marcas em estoque…");
       try {
-        const marcas = (await consultarCatalogo({ action: "marcas" })).map(marca => ({
-          valor: marca,
-          rotulo: marca.toLocaleUpperCase("pt-BR")
-        }));
-        preencherSelect(document.getElementById("atualMarca"), marcas, "Selecione a marca");
-        const marcaDesejada = document.getElementById("desejadoMarca");
-        preencherSelect(marcaDesejada, marcas, "Selecione a marca");
-
-        if (typeof configurarBuscaMarca === "function") {
-          buscaMarca = configurarBuscaMarca(marcaDesejada, consultarEstoqueMarca);
-          marcaDesejada.required = false;
-          marcaDesejada.hidden = true;
-          campoMarcaDesejada().required = true;
+        const resposta = await fetch("/api/marcas-ativas", { signal: AbortSignal.timeout(55000) });
+        if (!resposta.ok) throw new Error("Estoque indisponível");
+        const { marcas } = await resposta.json();
+        if (!Array.isArray(marcas)) throw new Error("Resposta inválida");
+        preencherSelect(seletor, marcas.map(marca => ({ valor: marca, rotulo: marca.toLocaleUpperCase("pt-BR") })),
+          marcas.length ? "Selecione a marca" : "Nenhuma marca com estoque");
+        if (marcas.length && typeof configurarBuscaMarca === "function") {
+          configurarBuscaMarca(seletor);
+          seletor.required = false;
+          seletor.hidden = true;
+          document.getElementById("buscaMarca").required = true;
           document.getElementById("rotuloMarcaDesejada").htmlFor = "buscaMarca";
           document.getElementById("seletorBuscaMarca").hidden = false;
         }
-      } catch (e) {
-        console.error("Erro ao carregar marcas:", e);
+      } catch {
+        preencherSelect(seletor, [], "Consulta de estoque indisponível");
+        repetir.hidden = false;
       }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      configurarCascata("atual", false);
+      configurarCascata("desejado", true);
+      document.getElementById("repetirMarcasAtivas").addEventListener("click", carregarMarcasAtivas);
+      carregarMarcasAtivas();
+      consultarCatalogo({ action: "marcas" }).then(marcas => {
+        preencherSelect(document.getElementById("atualMarca"), marcas.map(marca => ({
+          valor: marca, rotulo: marca.toLocaleUpperCase("pt-BR")
+        })), "Selecione a marca");
+      }).catch(() => preencherSelect(document.getElementById("atualMarca"), [], "Catálogo indisponível"));
     });
 
     const temCarroEl = document.getElementById("temCarro");
@@ -1662,11 +1665,13 @@
       const busca = document.createElement("strong");
       busca.textContent = "Você buscou " + desejado.toLocaleUpperCase("pt-BR");
       resumo.replaceChildren(busca, descricao);
-      if (carro) {
+      if (carro && tipo !== "alternativo") {
         lista.append(criarOferta({ carro, contato, tipo, confirmada: Boolean(confirmada), planos }));
       } else {
         const aviso = document.createElement("p");
-        aviso.textContent = "Sem oferta para essa busca em " + payload.cidadeCliente + " no momento. Experimente outro carro ou confira outras versões.";
+        aviso.textContent = carro
+          ? "Nenhuma oferta selecionada ficou dentro do seu orçamento ou da margem de negociação. Você pode rever as condições ou buscar outra opção mais em conta."
+          : "Sem oferta para essa busca em " + payload.cidadeCliente + " no momento. Experimente outro carro ou confira outras versões.";
         lista.append(aviso);
       }
 
@@ -1805,7 +1810,7 @@
       preco.className = "match-price";
       preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : "Preço a confirmar";
       const textos = {
-        ideal: "Match ideal", potencial: "Match potencial", alternativo: "Match alternativo",
+        ideal: "Match ideal", potencial: "Match potencial",
         indefinido: "Oferta para explorar"
       };
       const selo = document.createElement("p");
@@ -1816,10 +1821,8 @@
       explicacao.className = "helper";
       const diferenca = contato.alcance === null ? 0 : Number(carro.preco) - contato.alcance;
       const negociar = tipo === "potencial";
-      const foraDaMargem = tipo === "alternativo" && diferenca > 0;
-      explicacao.textContent = foraDaMargem
-        ? "Os valores fogem das margens de negociação autorizadas por esta loja. Você pode simular outras condições ou conhecer outras versões."
-        : negociar ? "Diferença estimada de " + formatarMoeda(diferenca) + ". Consulte a loja sobre a possibilidade de negociação."
+      explicacao.textContent = negociar
+        ? "Diferença estimada de " + formatarMoeda(diferenca) + ". Pela proximidade, vale tentar negociar com a loja ou buscar outra opção mais em conta."
         : !confirmada ? "Oferta vista na prévia. Consulte a loja para confirmar a disponibilidade e as condições."
         : tipo === "ideal" ? "Uma opção dentro das condições que você informou. Confirme a disponibilidade"
           + (planos.length ? " e o financiamento com a loja. As parcelas são estimativas sujeitas à análise de crédito." : " com a loja.")
@@ -1832,7 +1835,6 @@
         for (const plano of planos) adicionarLinhaFinanceira(condicoes, plano.meses + " meses", formatarMoeda(plano.valor) + "/mês");
         item.append(condicoes);
       }
-      if (foraDaMargem) return item;
       const atendimento = criarContatoLoja(carro, nome, contato, negociar);
       item.append(atendimento);
       if (atendimento.tagName === 'A') {
