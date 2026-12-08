@@ -5,7 +5,6 @@ function configurarPreviaEstoque() {
   const previa = document.getElementById('previaEstoque');
   const estado = document.getElementById('estadoPreviaEstoque');
   const ofertas = document.getElementById('ofertaPreviaEstoque');
-  const fotos = document.getElementById('fotosOfertaEscolhida');
   const resumo = document.getElementById('resumoOfertaEscolhida');
   const repetir = document.getElementById('repetirPreviaEstoque');
   const filtros = ['desejadoMarca', 'desejadoModelo', 'desejadoAnoMin', 'desejadoVersao'];
@@ -22,15 +21,7 @@ function configurarPreviaEstoque() {
     ofertaEscolhida = carro;
     resumo.hidden = !carro;
     resumo.textContent = carro ? 'Você escolheu: ' + tituloOferta(carro) : '';
-    if (fotos.firstElementChild) observarFotos?.unobserve(fotos.firstElementChild);
-    fotos.replaceChildren();
-    if (carro) {
-      const detalhes = document.createElement('p');
-      detalhes.className = 'helper';
-      detalhes.textContent = [tituloOferta(carro), Number(carro.km) > 1
-        ? Number(carro.km).toLocaleString('pt-BR') + ' km rodados' : ''].filter(Boolean).join(' · ');
-      fotos.append(criarFotosOferta(carro, tituloOferta(carro)), detalhes);
-    }
+
   }
 
   function validarEscolha() {
@@ -130,7 +121,10 @@ function configurarPreviaEstoque() {
     nome.textContent = tituloOferta(carro, false);
     const ano = document.createElement('span');
     ano.textContent = carro.ano || 'Ano a confirmar';
-    linha.append(nome, ano);
+    const preco = document.createElement('span');
+    preco.className = 'previa-estoque-preco';
+    preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar';
+    linha.append(nome, ano, preco);
     return linha;
   }
 
