@@ -110,10 +110,11 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
         <label class="campo">Ano-modelo de preferência (a partir de)<input name="ano" type="number" min="1980" max="2100" step="1"></label>
       </div>
     </details>
-    <fieldset>
+    <fieldset aria-describedby="ajuda-aversoes">
       <legend>Evite o que não combina com você</legend>
-      <small>Marque só o que importa para você. É opcional.</small>
+      <small id="ajuda-aversoes">Campo opcional. Escolha até duas características que você realmente quer evitar.</small>
       <div id="lista-aversoes"></div>
+      <small id="limite-aversoes" role="status"></small>
     </fieldset>
   </section>
   <div data-etapa="Região, troca e orçamento">
@@ -339,6 +340,19 @@ const descricaoPrioridade = new Map([
   ['revenda', 'Facilidade de vender o carro depois.']
 ]);
 const campo = nome => form.elements.namedItem(nome);
+const listaAversoes = document.getElementById('lista-aversoes');
+const limiteAversoes = 2;
+
+function atualizarLimiteAversoes() {
+  const opcoes = [...listaAversoes.querySelectorAll('input')];
+  const atingiuLimite = opcoes.filter(opcao => opcao.checked).length >= limiteAversoes;
+  for (const opcao of opcoes) opcao.disabled = atingiuLimite && !opcao.checked;
+  document.getElementById('limite-aversoes').textContent = atingiuLimite
+    ? 'Limite de duas opções atingido. Desmarque uma para escolher outra.' : '';
+}
+
+listaAversoes.addEventListener('change', atualizarLimiteAversoes);
+form.addEventListener('reset', () => queueMicrotask(atualizarLimiteAversoes));
 const grupoEntregas = 'Aplicativos de entregas';
 const tiposEntrega = new Map([
   ['Entregas leves', 'Entregas leves'],
@@ -563,13 +577,14 @@ async function iniciar() {
     preencher('carroceria', config.carrocerias, 'Sem preferência');
     preencher('cambio', ['Manual', 'Automático', 'Automatizado'], 'Sem preferência');
     preencher('combustivel', ['Diesel', 'Elétrico', 'Flex', 'Gasolina'], 'Sem preferência');
-    document.getElementById('lista-aversoes').replaceChildren(...config.aversoes.map(nome => {
+    listaAversoes.replaceChildren(...config.aversoes.map(nome => {
       const label = elemento('label');
       const check = document.createElement('input');
       Object.assign(check, { type: 'checkbox', name: 'aversoes', value: nome });
       label.append(check, document.createTextNode(descricaoAversao[nome]));
       return label;
     }));
+    atualizarLimiteAversoes();
     await recuperarBuscaDireta();
     syncCondicionais();
     estado.textContent = '';
@@ -938,6 +953,10 @@ function normalizarMunicipio(nome) {
 const etapasPerfil = configurarEtapas(form, {
   validar(etapa) {
     if (etapa === 'Prioridades') {
+      const aversoes = listaAversoes.querySelectorAll('input:checked');
+      if (aversoes.length > limiteAversoes) {
+        return { campo: aversoes[limiteAversoes], mensagem: 'Escolha até duas características para evitar.' };
+      }
       const prioridades = [1, 2, 3].map(indice => campo('prioridade' + indice));
       const repetida = prioridades.find((atual, indice) =>
         prioridades.slice(0, indice).some(anterior => anterior.value === atual.value));
