@@ -10,36 +10,35 @@ function configurarPreviaEstoque() {
   const repetir = document.getElementById('repetirPreviaEstoque');
   const filtros = ['desejadoMarca', 'desejadoModelo', 'desejadoAnoMin', 'desejadoVersao'];
   const campos = filtros.map(id => document.getElementById(id));
-  const veiculo = previa.closest('[data-etapa]');
-  const buscarOutro = {
-    rotulo: 'Buscar outro carro',
-    executar() {
-      const marca = campoMarcaDesejada();
-      etapasBusca.abrirCampo(marca);
-    }
-  };
   function mostrarEstado(texto, buscando = false) {
     estado.textContent = texto;
     estado.classList.toggle('busca-em-andamento', buscando);
   }
   let ofertaEscolhida;
+  let carregando = false;
 
   function selecionarOferta(carro) {
     if (ofertaEscolhida !== carro) document.getElementById('resultado').style.display = 'none';
     ofertaEscolhida = carro;
     resumo.hidden = !carro;
-    resumo.textContent = carro ? 'Oferta escolhida: ' + dadosOferta(carro).join(' · ') : '';
+    resumo.textContent = carro ? 'Você escolheu: ' + tituloOferta(carro) : '';
     if (fotos.firstElementChild) observarFotos?.unobserve(fotos.firstElementChild);
     fotos.replaceChildren();
-    if (carro) fotos.append(criarFotosOferta(carro, tituloOferta(carro)));
+    if (carro) {
+      const detalhes = document.createElement('p');
+      detalhes.className = 'helper';
+      detalhes.textContent = [tituloOferta(carro), Number(carro.km) > 1
+        ? Number(carro.km).toLocaleString('pt-BR') + ' km rodados' : ''].filter(Boolean).join(' · ');
+      fotos.append(criarFotosOferta(carro, tituloOferta(carro)), detalhes);
+    }
   }
 
   function validarEscolha() {
     if (ofertaEscolhida) return;
     const primeiraOpcao = ofertas.querySelector('input:not(:disabled)');
-    return {
-      campo: primeiraOpcao || (repetir.hidden ? estado : repetir),
-      mensagem: primeiraOpcao ? 'Escolha uma oferta para seguir com a simulação.' : estado.textContent
+    if (primeiraOpcao || carregando) return {
+      campo: primeiraOpcao || estado,
+      mensagem: primeiraOpcao ? 'Escolha um carro para continuar.' : 'Aguarde a consulta ao estoque.'
     };
   }
 
@@ -59,7 +58,7 @@ function configurarPreviaEstoque() {
     ofertas.replaceChildren();
     ofertas.hidden = repetir.hidden = true;
     previa.hidden = !marca || !modelo;
-    etapasBusca.definirAcaoAvancar(veiculo, null);
+    carregando = false;
     if (previa.hidden) {
       mostrarEstado('');
       return;
@@ -68,6 +67,7 @@ function configurarPreviaEstoque() {
       mostrarEstado('Informe sua cidade para ver as ofertas.');
       return;
     }
+    carregando = true;
     mostrarEstado('Buscando carros…', true);
     espera = setTimeout(() => pesquisar({ marca, modelo, ano, versao, cidade: cidade[0] }), 450);
   }
@@ -91,20 +91,19 @@ function configurarPreviaEstoque() {
       }
       const carros = filtrarOfertasDaCidade(resposta, cidade, filtros.desejadoAnoMin);
       if (!carros.length) {
-        mostrarEstado(`Sem ofertas em ${cidade} para esses filtros.`);
-        etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
+        mostrarEstado(`Sem ofertas em ${cidade} com esses filtros. Confira outra versão ou busque outro carro.`);
         return;
       }
       const podeSimular = carros.map(carro => Number(carro.preco) > 0 && chavesDaOferta(carro).length > 0);
       carros.forEach((carro, indice) => ofertas.append(criarOpcao(carro, podeSimular[indice])));
       ofertas.hidden = false;
+      registrarEtapaMotor1('vitrine_exibida');
       const quantidade = carros.length === 1 ? '1 oferta' : `${carros.length} ofertas`;
       if (!podeSimular.includes(true)) {
-        mostrarEstado(`${quantidade} em ${cidade}, com preço ou anúncio a confirmar.`);
-        etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
+        mostrarEstado(`${quantidade} em ${cidade}, com dados em validação.`);
         return;
       }
-      mostrarEstado(`${quantidade} em ${cidade}. Escolha uma oferta para simular.`);
+      mostrarEstado(`${quantidade} em ${cidade}. Escolha o carro que você quer conhecer melhor.`);
       if (carros.length === 1) {
         ofertas.querySelector('input').checked = true;
         selecionarOferta(carros[0]);
@@ -113,6 +112,8 @@ function configurarPreviaEstoque() {
       if (atual.signal.aborted) return;
       mostrarEstado('Não foi possível consultar o estoque.');
       repetir.hidden = false;
+    } finally {
+      if (!atual.signal.aborted) carregando = false;
     }
   }
 
@@ -125,22 +126,12 @@ function configurarPreviaEstoque() {
     radio.disabled = !podeSimular;
     radio.addEventListener('change', () => selecionarOferta(carro));
     linha.append(radio);
-    for (const [indice, valor] of dadosOferta(carro).entries()) {
-      const campo = document.createElement('span');
-      campo.textContent = valor;
-      if (indice === 2) campo.className = 'previa-estoque-preco';
-      linha.append(campo);
-    }
+    const nome = document.createElement('span');
+    nome.textContent = tituloOferta(carro, false);
+    const ano = document.createElement('span');
+    ano.textContent = carro.ano || 'Ano a confirmar';
+    linha.append(nome, ano);
     return linha;
-  }
-
-  function dadosOferta(carro) {
-    return [
-      tituloOferta(carro, false),
-      carro.ano || 'Ano a confirmar',
-      Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar',
-      nomeDaLojaDaOferta(carro)
-    ];
   }
 
   cidadeClienteEl.addEventListener('input', () => atualizar());

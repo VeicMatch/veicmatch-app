@@ -1,4 +1,4 @@
-function configurarEtapas(formulario, { validar, revisar }) {
+function configurarEtapas(formulario, { validar, revisar, aoMudar }) {
   const etapas = Array.from(formulario.querySelectorAll('[data-etapa]'));
   const envio = formulario.querySelector('button[type="submit"]');
   const progresso = document.createElement('div');
@@ -34,6 +34,7 @@ function configurarEtapas(formulario, { validar, revisar }) {
     if (etapa === etapas[atual]) atualizarRotuloAvancar();
   }
   function mostrar(indice, focar = true) {
+    const anterior = etapas[atual].dataset.etapa;
     atual = indice;
     const etapa = etapas[atual];
     const texto = `Etapa ${atual + 1} de ${etapas.length} · ${etapa.dataset.etapa}`;
@@ -49,6 +50,7 @@ function configurarEtapas(formulario, { validar, revisar }) {
     etapa.append(acoes);
     if (avancar.hidden) revisar();
     if (focar) etapa.querySelector('[data-titulo-etapa]').focus();
+    if (anterior !== etapa.dataset.etapa) aoMudar?.(etapa.dataset.etapa, anterior);
   }
 
   function abrirCampo(campo) {
