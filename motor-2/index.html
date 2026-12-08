@@ -119,6 +119,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
   <div data-etapa="Região, troca e orçamento">
     <section class="card" aria-labelledby="titulo-identificacao">
       <h2 id="titulo-identificacao" data-titulo-etapa tabindex="-1">Região e identificação</h2>
+      <p id="busca-direta-reaproveitada" class="meta" hidden></p>
       <div class="grid">
         <label class="campo">Seu nome<input name="nome" autocomplete="name" maxlength="120" required></label>
         <label class="campo">Município no RS<input name="cidade" list="lista-cidades" autocomplete="off" placeholder="Ex.: São Leopoldo" aria-describedby="ajuda-municipio" required><datalist id="lista-cidades"></datalist><small id="ajuda-municipio">Digite o nome completo ou escolha uma cidade da lista.</small></label>
@@ -408,7 +409,7 @@ async function carregarFipe(indice) {
   if ([...params.values()].some(valor => !valor)) return;
   estadoTroca.textContent = 'Carregando dados da FIPE…';
   try {
-    const resposta = await fetch(apiFipe + '?' + params, { credentials: 'omit', signal: consulta.signal });
+    const resposta = await fetch(apiFipe + '?' + params, { credentials: 'omit', signal: AbortSignal.any([consulta.signal, AbortSignal.timeout(12000)]) });
     if (!resposta.ok) throw new Error('FIPE indisponível');
     const json = await resposta.json();
     if (!json.ok || !Array.isArray(json.dados)) throw new Error('Resposta FIPE inválida');
@@ -492,6 +493,46 @@ function syncCondicionais() {
   dadosTroca.disabled = !troca;
   if (troca && campo('atualMarca').options.length === 1 && !consultaFipe && repetirFipe.hidden) carregarFipe(0);
 }
+async function recuperarBuscaDireta() {
+  const chave = 'veicmatch-motor-1-para-2';
+  let dados;
+  try {
+    const salvo = sessionStorage.getItem(chave);
+    sessionStorage.removeItem(chave);
+    dados = JSON.parse(salvo);
+  } catch {
+    return;
+  }
+  if (!dados || typeof dados.desejadoModelo !== 'string') return;
+  for (const [nome, valor] of Object.entries({
+    nome: dados.nomeCliente, cidade: dados.cidadeCliente, ano: dados.desejadoAnoMin,
+    entrada: dados.entradaExtra, parcela: dados.parcelaMax, temTroca: dados.temCarro ? 'sim' : 'nao'
+  })) campo(nome).value = valor ?? '';
+  const aviso = document.getElementById('busca-direta-reaproveitada');
+  const desejado = [...new Set([dados.desejadoMarca, dados.desejadoModelo, dados.desejadoVersao].filter(Boolean))];
+  aviso.textContent = 'Sua busca por ' + desejado.join(' · ') + ' veio do Motor 1. Confira os dados antes de buscar.';
+  aviso.hidden = false;
+  if (!dados.temCarro) return;
+
+  for (const nome of ['atualKm', ...Object.keys(ajustesTroca), 'situacaoQuitacao', 'valorDebitosDoc']) {
+    if (dados[nome] != null) campo(nome).value = dados[nome];
+  }
+  atualizarQuitacao();
+  if (!campo('saldoDevedor').disabled) campo('saldoDevedor').value = dados.saldoDevedor ?? 0;
+  dadosTroca.hidden = dadosTroca.disabled = false;
+  for (const [indice, [nome]] of etapasFipe.entries()) {
+    await carregarFipe(indice);
+    const seletor = campo(nome);
+    const desejado = String(dados[nome] ?? '');
+    const opcao = [...seletor.options].find(item =>
+      item.value && (item.value === desejado || (nome === 'atualVersao' && item.text === dados.versaoTroca)));
+    if (!opcao) {
+      aviso.textContent += ' Confira a marca, o modelo, o ano e a versão da troca.';
+      break;
+    }
+    seletor.value = opcao.value;
+  }
+}
 async function iniciar() {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(api)) {
     estado.textContent = 'Configure a URL /exec do Motor 2 para carregar o questionário.';
@@ -529,6 +570,7 @@ async function iniciar() {
       label.append(check, document.createTextNode(descricaoAversao[nome]));
       return label;
     }));
+    await recuperarBuscaDireta();
     syncCondicionais();
     estado.textContent = '';
     form.hidden = false;
