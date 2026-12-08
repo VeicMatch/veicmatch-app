@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#102b4c">
   <title>VeícMatch — Inteligência Automotiva</title>
   <link rel="icon" href="/logo-veicmatch.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/tema-veicmatch.css">
+  <link rel="stylesheet" href="/tema-veicmatch.css?v=3">
   <style>
     :root {
       color-scheme: light;
@@ -15,7 +15,7 @@
       color: var(--vm-marinho);
       background: #102b4c;
       --muted: #475569;
-      --border: #d8e2ec;
+      --border: #a9bfdc;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -36,7 +36,7 @@
       padding: clamp(1rem, 4vw, 2.5rem);
       border: 1px solid var(--border);
       border-radius: 1.4rem;
-      background: #fff;
+      background: var(--vm-painel);
       box-shadow: 0 20px 55px #071a3b55;
     }
 
@@ -82,12 +82,12 @@
       min-height: 5.5rem;
       border: 1px solid #ffffff33;
       border-radius: .95rem;
-      background: linear-gradient(115deg, #103257, #15548a);
+      background: linear-gradient(115deg, #12366d, #155ea7);
       color: #fff;
       box-shadow: 0 5px 13px #0d35652c;
       text-decoration: none;
     }
-    .choice--perfil { background: linear-gradient(115deg, #123f9c, #155ab5); }
+    .choice--perfil { background: linear-gradient(115deg, #193e9a, #155bcb); }
     .choice:hover { box-shadow: inset 0 0 0 1px #fff9, 0 7px 18px #0d356544; }
     .choice:focus-visible { outline-color: #155ab5; }
     .choice strong {
@@ -137,7 +137,7 @@
     .cadastro-loja form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin-top: 1rem; }
     .cadastro-loja label { display: grid; gap: .24rem; font-size: .9rem; }
     .cadastro-loja :is(input, select, textarea, button) { font: inherit; padding: .6rem; border-radius: .5rem; }
-    .cadastro-loja :is(input, select, textarea) { width: 100%; min-width: 0; border: 1px solid #718399; background: #fff; color: inherit; }
+    .cadastro-loja :is(input, select, textarea) { width: 100%; min-width: 0; border: 1px solid var(--vm-borda); background: var(--vm-campo); color: inherit; box-shadow: var(--vm-sombra-campo); }
     .cadastro-loja .campo-largo { grid-column: 1 / -1; }
     .cadastro-loja button { background: var(--vm-azul-escuro); color: #fff; border: 0; cursor: pointer; font-weight: 700; }
 
@@ -158,8 +158,8 @@
       <header class="hero">
         <p class="wordmark">VeícMatch</p>
         <p class="tagline">Inteligência Automotiva</p>
-        <h1>Seu próximo carro começa com a escolha certa.</h1>
-        <p class="intro">Encontre veículos compatíveis com seu perfil, suas necessidades e sua capacidade de pagamento.</p>
+        <h1>Encontre seu próximo seminovo</h1>
+        <p class="intro">Veja carros anunciados perto de você e descubra quais combinam com seu uso e orçamento.</p>
       </header>
 
       <nav class="choices" aria-label="Escolha como buscar seu carro">
@@ -181,7 +181,7 @@
           </svg>
           <div>
             <strong id="perfil-titulo">Quero descobrir meu carro ideal</strong>
-            <p id="perfil-descricao">Receba até três sugestões para o seu perfil.</p>
+            <p id="perfil-descricao">Conte como você usa o carro e veja até três sugestões.</p>
           </div>
           <svg class="icon arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 5 7 7-7 7"/>
@@ -194,13 +194,13 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>
           </svg>
-          Análise de atributos
+          Prioridades de uso
         </li>
         <li>
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-7 5h.01m6 0h.01m-6 4h.01m6 0h.01"/>
           </svg>
-          Análise financeira
+          Simulação de orçamento
         </li>
         <li>
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
