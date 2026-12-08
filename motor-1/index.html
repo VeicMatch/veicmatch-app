@@ -309,7 +309,7 @@
     #seletorBuscaMarca[hidden], #desejadoMarca[hidden], #listaMarcas[hidden], #avisoBuscaMarca[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="/fotos-match.css">
-  <link rel="stylesheet" href="/etapas-veicmatch.css?v=3">
+  <link rel="stylesheet" href="/etapas-veicmatch.css?v=4">
 </head>
 <body>
   <div class="container">
@@ -580,9 +580,9 @@
   </div>
 
   <script src="/fotos-match.js"></script>
-  <script src="/etapas-veicmatch.js"></script>
+  <script src="/etapas-veicmatch.js?v=2"></script>
   <script src="/identificacao-loja.js?v=2"></script>
-  <script src="/previa-estoque.js?v=4"></script>
+  <script src="/previa-estoque.js?v=5"></script>
   <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1427,7 +1427,8 @@
       btn.disabled = true;
       btn.textContent = "Buscando carros no estoque…";
       estadoBusca.hidden = false;
-      estadoBusca.textContent = "Consultando os anúncios para sua busca…";
+      estadoBusca.classList.add("busca-em-andamento");
+      estadoBusca.textContent = "Buscando carros…";
       const demora = setTimeout(() => {
         estadoBusca.textContent = "A busca ainda está em andamento. Seus dados continuam nesta tela.";
       }, 8000);
@@ -1483,6 +1484,7 @@
         estadoBusca.focus();
       } finally {
         clearTimeout(demora);
+        estadoBusca.classList.remove("busca-em-andamento");
         btn.disabled = false;
         btn.textContent = rotuloBotao;
       }
