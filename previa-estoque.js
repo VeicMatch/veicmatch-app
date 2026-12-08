@@ -4,7 +4,7 @@ function configurarPreviaEstoque() {
   const formulario = document.getElementById('matchForm');
   const previa = document.getElementById('previaEstoque');
   const estado = document.getElementById('estadoPreviaEstoque');
-  const oferta = document.getElementById('ofertaPreviaEstoque');
+  const ofertas = document.getElementById('ofertaPreviaEstoque');
   const repetir = document.getElementById('repetirPreviaEstoque');
   const filtros = ['desejadoMarca', 'desejadoModelo', 'desejadoAnoMin', 'desejadoVersao'];
   const campos = filtros.map(id => document.getElementById(id));
@@ -37,8 +37,8 @@ function configurarPreviaEstoque() {
     chaveAtual = chave;
     consulta?.abort();
     clearTimeout(espera);
-    oferta.replaceChildren();
-    oferta.hidden = repetir.hidden = true;
+    ofertas.replaceChildren();
+    ofertas.hidden = repetir.hidden = true;
     previa.hidden = !marca || !modelo;
     etapasBusca.definirAcaoAvancar(veiculo, null);
     mostrarEstado(previa.hidden ? '' : 'Buscando carros…', !previa.hidden);
@@ -69,28 +69,36 @@ function configurarPreviaEstoque() {
         etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
         return;
       }
-      const carro = cidade ? ordenarPorProximidade(carros, cidade)[0].carro : carros[0];
-      const nome = tituloOferta(carro);
-      const local = carro.cidade || String(carro.loja || '').match(/\(([^()]*)\)\s*$/)?.[1];
-      const titulo = document.createElement('h4');
-      titulo.textContent = nome;
-      const preco = document.createElement('p');
-      preco.className = 'previa-estoque-preco';
-      preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar';
-      const municipio = document.createElement('p');
-      municipio.textContent = local || 'Cidade a confirmar';
-      const dados = document.createElement('div');
-      const loja = document.createElement('p');
-      loja.textContent = window.nomeLojaSemTarjaPiloto(carro.loja) || 'Loja exemplo - Piloto';
-      dados.append(titulo, preco, municipio, loja);
-      oferta.append(criarFotosOferta(carro, nome), dados);
-      oferta.hidden = false;
-      mostrarEstado('');
+      const ordenados = cidade ? ordenarPorProximidade(carros, cidade).map(oferta => oferta.carro) : carros;
+      ofertas.append(criarCartaoPrevia(ordenados[0]));
+      adicionarGrupoOfertas(ofertas, 'Ver mais ofertas no estoque', ordenados.slice(1), { criarCartao: criarCartaoPrevia });
+      ofertas.hidden = false;
+      mostrarEstado(carros.length === 1 ? '1 oferta no estoque.' : `${carros.length} ofertas no estoque.`);
     } catch {
       if (atual.signal.aborted) return;
       mostrarEstado('Não foi possível consultar o estoque.');
       repetir.hidden = false;
     }
+  }
+
+  function criarCartaoPrevia(carro) {
+    const cartao = document.createElement('article');
+    cartao.className = 'previa-estoque-oferta';
+    const nome = tituloOferta(carro);
+    const local = carro.cidade || String(carro.loja || '').match(/\(([^()]*)\)\s*$/)?.[1];
+    const titulo = document.createElement('h4');
+    titulo.textContent = nome;
+    const preco = document.createElement('p');
+    preco.className = 'previa-estoque-preco';
+    preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar';
+    const municipio = document.createElement('p');
+    municipio.textContent = local || 'Cidade a confirmar';
+    const dados = document.createElement('div');
+    const loja = document.createElement('p');
+    loja.textContent = nomeDaLojaDaOferta(carro);
+    dados.append(titulo, preco, municipio, loja);
+    cartao.append(criarFotosOferta(carro, nome), dados);
+    return cartao;
   }
 
   cidadeClienteEl.addEventListener('input', () => atualizar());

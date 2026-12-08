@@ -377,7 +377,7 @@
 
         <section class="card previa-estoque" id="previaEstoque" aria-labelledby="tituloPreviaEstoque" hidden>
           <h3 id="tituloPreviaEstoque">Prévia do estoque</h3>
-          <div class="previa-estoque-oferta" id="ofertaPreviaEstoque" hidden></div>
+          <div id="ofertaPreviaEstoque" hidden></div>
           <p class="helper" id="estadoPreviaEstoque" role="status"></p>
           <button type="button" class="btn-ajustar-busca" id="repetirPreviaEstoque" hidden>Recarregar prévia</button>
         </section>
@@ -582,7 +582,7 @@
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js?v=2"></script>
   <script src="/identificacao-loja.js?v=2"></script>
-  <script src="/previa-estoque.js?v=5"></script>
+  <script src="/previa-estoque.js?v=6"></script>
   <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1580,7 +1580,7 @@
         : '';
       const contato = { cidade: payload.cidadeCliente, parcela: payload.parcelaMax,
         entrada: payload.entradaExtra, trocaAvaliada, veiculoTroca, troca, idMatch: resposta.idMatch };
-      const matches = ordenarPorProximidade(resposta.matches, cidade).slice(0, 3)
+      const matches = ordenarPorProximidade(resposta.matches, cidade)
         .map(oferta => ({ ...oferta, contato }));
       const carroNaTroca = tituloOferta({ modelo: [payload.atualMarca, payload.atualModelo].filter(Boolean).join(" "), ano: payload.atualAno });
       renderizarResumoSimulacao(payload, resposta.avaliacaoTroca, carroNaTroca);
@@ -1591,13 +1591,14 @@
         const proximos = matches.filter(oferta => oferta.distanciaKm <= 100);
         const outrasRegioes = matches.filter(oferta => Number.isFinite(oferta.distanciaKm) && oferta.distanciaKm > 100);
         const semDistancia = matches.filter(oferta => !Number.isFinite(oferta.distanciaKm));
-        resumo.textContent = proximos.length
-          ? "Confira as ofertas da sua busca e confirme a disponibilidade com a loja."
-          : "Encontramos anúncios para sua busca. Confira a localização da loja antes de consultar a disponibilidade.";
+        resumo.textContent = matches.length === 1
+          ? "1 oferta encontrada. Confirme a disponibilidade com a loja."
+          : `${matches.length} ofertas encontradas. Confirme a disponibilidade com a loja.`;
         if (proximos.length) lista.append(criarOferta(proximos[0]));
-        adicionarGrupoOfertas(lista, "Ver mais opções", proximos.slice(1));
-        adicionarGrupoOfertas(lista, "Ver opções em outras regiões", outrasRegioes, !proximos.length);
-        adicionarGrupoOfertas(lista, "Ver opções com distância a confirmar", semDistancia, !proximos.length && !outrasRegioes.length);
+        adicionarGrupoOfertas(lista, "Mais ofertas próximas", proximos.slice(1));
+        adicionarGrupoOfertas(lista, "Ofertas em outras regiões", outrasRegioes, { aberto: !proximos.length });
+        adicionarGrupoOfertas(lista, "Ofertas com distância a confirmar", semDistancia,
+          { aberto: !proximos.length && !outrasRegioes.length });
       } else {
         const filtro = payload.desejadoVersao ? "desejadoVersao" : "desejadoAnoMin";
         resumo.textContent = payload.desejadoVersao
@@ -1622,16 +1623,23 @@
       box.scrollIntoView({ behavior: "smooth" });
     }
 
-    function adicionarGrupoOfertas(lista, rotulo, ofertas, aberto = false) {
+    function adicionarGrupoOfertas(lista, rotulo, ofertas, { aberto = false, criarCartao = criarOferta } = {}) {
       if (!ofertas.length) return;
       const grupo = document.createElement("details");
       grupo.className = "mais-matches";
-      grupo.open = aberto;
       const titulo = document.createElement("summary");
-      titulo.textContent = rotulo;
+      titulo.textContent = `${rotulo} (${ofertas.length})`;
       grupo.append(titulo);
-      for (const oferta of ofertas) grupo.append(criarOferta(oferta));
       lista.append(grupo);
+
+      function mostrarOfertas() {
+        if (!grupo.open) return;
+        grupo.removeEventListener("toggle", mostrarOfertas);
+        grupo.append(...ofertas.map(criarCartao));
+      }
+
+      grupo.addEventListener("toggle", mostrarOfertas);
+      grupo.open = aberto;
     }
 
     function tituloOferta(carro) {
@@ -1692,6 +1700,13 @@
       return area;
     }
 
+    function nomeDaLojaDaOferta(carro) {
+      return window.nomeLojaSemTarjaPiloto(carro.loja)
+        || (carro.parceiroValidado === true
+          ? String(carro.loja || 'Loja parceira').replace(/\s*\([^()]*\)\s*$/, '')
+          : 'Loja exemplo - Piloto');
+    }
+
     function criarOferta({ carro, distanciaKm, cidade, cidadeDaLoja, contato }) {
       const item = document.createElement("article");
       item.className = "match-item";
@@ -1704,10 +1719,7 @@
       const proximidade = distanciaKm === 0 ? "Na sua cidade"
         : !cidade ? "Localização a confirmar"
         : normalizarCidade(cidade) === normalizarCidade(cidadeDaLoja) ? "" : cidade;
-      const loja = window.nomeLojaSemTarjaPiloto(carro.loja)
-        || (carro.parceiroValidado === true
-          ? String(carro.loja || 'Loja parceira').replace(/\s*\([^()]*\)\s*$/, '')
-          : 'Loja exemplo - Piloto');
+      const loja = nomeDaLojaDaOferta(carro);
       for (const detalhe of [loja, proximidade, km > 1 ? `${km.toLocaleString("pt-BR")} km rodados` : "Quilometragem a confirmar"]) {
         if (!detalhe) continue;
         const linha = document.createElement("div");
