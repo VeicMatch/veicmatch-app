@@ -322,8 +322,8 @@
     .classificacao-match[data-tipo="alternativo"] { color: #854407; background: #fff1df; }
     .proximos-passos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 14px; }
     .proximos-passos [hidden], #dadosPagamento [hidden], #dadosPagamento[hidden] { display: none; }
-    #fotosOfertaEscolhida { max-width: 240px; margin-top: 10px; }
-    #fotosOfertaEscolhida:empty { display: none; }
+    .previa-estoque-preco { grid-column: 2 / -1; color: var(--accent); font-weight: 750; }
+    .match-foto-padrao { display: block; width: min(100%, 237px); height: auto; margin: 8px auto; border-radius: 8px; }
     #fotosOfertaEscolhida .match-fotos-miniatura { max-height: 135px; }
 
     #listaMarcas { max-height: 14rem; overflow-y: auto; list-style: none; padding: 0; margin: 4px 0 0; border: 1px solid #d5dfe9; border-radius: 8px; }
@@ -403,7 +403,6 @@
           <h3 id="tituloPreviaEstoque">Seu carro em destaque</h3>
           <p class="helper" id="estadoPreviaEstoque" role="status" tabindex="-1"></p>
           <div id="ofertaPreviaEstoque" role="radiogroup" aria-labelledby="tituloPreviaEstoque" aria-describedby="estadoPreviaEstoque" hidden></div>
-          <div id="fotosOfertaEscolhida"></div>
           <button type="button" class="btn-ajustar-busca" id="repetirPreviaEstoque" hidden>Recarregar prévia</button>
         </section>
       </div>
@@ -626,8 +625,8 @@
   <script src="/fotos-match.js"></script>
   <script src="/etapas-veicmatch.js?v=3"></script>
   <script src="/identificacao-loja.js?v=2"></script>
-  <script src="/previa-estoque.js?v=9"></script>
-  <script src="/jornada-motor-1.js"></script>
+  <script src="/previa-estoque.js?v=10"></script>
+  <script src="/jornada-motor-1.js?v=2"></script>
   <script src="/busca-marca.js"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1134,9 +1133,9 @@
 
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxnLLJ5Sbg__atv4CnbwXXyAf9iRmi0xs0WinKucyHTEw5kn6USDa4EwQvdnL3bf7a2/exec";
 
-    async function consultarCatalogo(params) {
+    async function consultarCatalogo(params, signal) {
       const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${APPS_SCRIPT_URL}?${qs}`);
+      const res = await fetch(`${APPS_SCRIPT_URL}?${qs}`, { signal });
       const json = await res.json();
       if (!res.ok || json.ok === false) throw new Error("Não foi possível consultar o catálogo.");
       return json.dados || [];
@@ -1262,22 +1261,27 @@
 
         if (!marca) return;
         try {
-          if (opcionalVersao) {
-            const disponivel = await consultarEstoqueMarca(
-              marca, AbortSignal.any([consulta.signal, AbortSignal.timeout(15000)])
-            );
-            if (consulta.signal.aborted) return;
-            buscaMarca?.atualizarEstoque(marca, disponivel);
-            if (!disponivel) {
-              estadoEstoque.textContent = `Sem anúncios de ${marca} no estoque no momento. Escolha outra marca.`;
-              preencherSelect(elModelo, [], "Escolha outra marca");
-              return;
-            }
-            estadoEstoque.textContent = "Há anúncios desta marca no estoque.";
+          const signal = AbortSignal.any([consulta.signal, AbortSignal.timeout(45000)]);
+          const catalogo = consultarCatalogo({ action: "modelos", marca }, signal);
+          if (!opcionalVersao) {
+            const modelos = await catalogo;
+            if (!consulta.signal.aborted) preencherSelect(elModelo, modelos.map(modelo =>
+              ({ valor: modelo, rotulo: modelo.toLocaleUpperCase("pt-BR") })), "Selecione o modelo");
+            return;
           }
-          const modelos = await consultarCatalogo({ action: "modelos", marca });
+          const [modelos, ofertas] = await Promise.all([
+            catalogo, consultarOfertasSemOrcamento({ desejadoMarca: marca }, "", signal)
+          ]);
           if (consulta.signal.aborted) return;
-          preencherSelect(elModelo, modelos, modelos.length ? "Selecione o modelo" : "Sem modelos disponíveis");
+          if (ofertas === null) throw new Error("Estoque indisponível");
+          buscaMarca?.atualizarEstoque(marca, ofertas.length > 0);
+          const disponiveis = modelosComEstoque(marca, modelos, ofertas);
+          preencherSelect(elModelo, disponiveis.map(modelo =>
+            ({ valor: modelo, rotulo: modelo.toLocaleUpperCase("pt-BR") })),
+            disponiveis.length ? "Selecione o modelo" : "Sem modelos disponíveis");
+          estadoEstoque.textContent = disponiveis.length
+            ? "Mostrando modelos com anúncios no estoque. A cidade filtra as ofertas."
+            : "Sem modelos disponíveis para esta marca no estoque. Escolha outra marca.";
         } catch {
           if (consulta.signal.aborted) return;
           preencherSelect(elModelo, [], "Falha na consulta");
@@ -1439,7 +1443,7 @@
         const oferta = previaEstoque.ofertaEscolhida();
         preencherRevisao(document.getElementById("revisaoBusca"), [
           ["Veículo em destaque", oferta ? tituloOferta(oferta) : "Conforme os filtros escolhidos"],
-          ["Carro desejado", [...new Set(busca)].join(" · ")],
+          ["Carro desejado", [...new Set(busca)].join(" · ").toLocaleUpperCase("pt-BR")],
           ["Ano-modelo", valor("desejadoAnoMin") ? valor("desejadoAnoMin") + " ou mais recente" : "Qualquer ano"],
           ["Município", valor("cidadeCliente")],
           ["Veículo na troca", temCarroEl.value === "sim" ? "Sim" : "Não"],
@@ -1654,9 +1658,9 @@
       descricao.textContent = alcance === null
         ? "Confira a oferta e converse sobre condições quando estiver pronto."
         : "Seu alcance estimado é de " + formatarMoeda(alcance)
-          + (payload.parcelaMax > 0 ? " em até " + prazo + " meses, com taxa de referência de 2,3% ao mês." : ".");
+          + (payload.parcelaMax > 0 ? " em até " + prazo + " meses." : ".");
       const busca = document.createElement("strong");
-      busca.textContent = "Você buscou " + desejado;
+      busca.textContent = "Você buscou " + desejado.toLocaleUpperCase("pt-BR");
       resumo.replaceChildren(busca, descricao);
       if (carro) {
         lista.append(criarOferta({ carro, contato, tipo, confirmada: Boolean(confirmada), planos }));
@@ -1720,7 +1724,7 @@
         .replace(/\b([\wÀ-ÿ]+)\s+\1\b/gi, "$1")
         .replace(/(\bFlex\b.*)\bFlex\b\s*$/i, "$1")
         .replace(/\s{2,}/g, " ").trim();
-      return [nome, incluirAno && ano >= 1900 && ano <= 2100 ? ano : ""].filter(Boolean).join(" ");
+      return [nome.toLocaleUpperCase("pt-BR"), incluirAno && ano >= 1900 && ano <= 2100 ? ano : ""].filter(Boolean).join(" ");
     }
 
     const fotosPorCarregar = new WeakMap();
@@ -1736,8 +1740,13 @@
     function criarFotosOferta(carro, nome) {
       const area = document.createElement("div");
       const mostrarIndisponivel = () => {
-        area.textContent = "Foto do anúncio indisponível.";
-        area.className = "helper";
+        const imagem = document.createElement("img");
+        imagem.src = "/carro-sem-foto.webp";
+        imagem.alt = "Imagem ilustrativa. Foto do anúncio indisponível.";
+        imagem.className = "match-foto-padrao";
+        imagem.width = 237;
+        imagem.height = 246;
+        area.replaceChildren(imagem);
       };
       async function recuperarFotos() {
         if (!carro.url) {
@@ -1805,16 +1814,17 @@
       selo.textContent = textos[tipo];
       const explicacao = document.createElement("p");
       explicacao.className = "helper";
-      const diferenca = Number(carro.preco) - contato.alcance;
-      explicacao.textContent = !confirmada && (contato.alcance === null || diferenca <= 0)
-        ? "A oferta apareceu na prévia. Consulte a loja para confirmar a disponibilidade e as condições."
+      const diferenca = contato.alcance === null ? 0 : Number(carro.preco) - contato.alcance;
+      const negociar = tipo === "potencial";
+      const foraDaMargem = tipo === "alternativo" && diferenca > 0;
+      explicacao.textContent = foraDaMargem
+        ? "Os valores fogem das margens de negociação autorizadas por esta loja. Você pode simular outras condições ou conhecer outras versões."
+        : negociar ? "Diferença estimada de " + formatarMoeda(diferenca) + ". Consulte a loja sobre a possibilidade de negociação."
+        : !confirmada ? "Oferta vista na prévia. Consulte a loja para confirmar a disponibilidade e as condições."
         : tipo === "ideal" ? "Uma opção dentro das condições que você informou. Confirme a disponibilidade"
           + (planos.length ? " e o financiamento com a loja. As parcelas são estimativas sujeitas à análise de crédito." : " com a loja.")
-        : tipo === "indefinido" ? "Consulte a disponibilidade e as condições com a loja."
-        : diferenca > 0 ? "Diferença estimada de " + formatarMoeda(diferenca) + ". Você pode consultar a negociação ou rever as condições."
-        : "Confira as condições com a loja ou explore outras versões.";
+        : "Consulte a disponibilidade e as condições com a loja.";
       if (!confirmada && diferenca > 0) explicacao.textContent += " Oferta vista na prévia. Disponibilidade a confirmar.";
-      const atendimento = criarContatoLoja(carro, nome, contato, tipo);
       item.append(selo, titulo, criarFotosOferta(carro, nome), meta, preco, explicacao);
       if (tipo === "ideal" && planos.length) {
         const condicoes = document.createElement("dl");
@@ -1822,6 +1832,8 @@
         for (const plano of planos) adicionarLinhaFinanceira(condicoes, plano.meses + " meses", formatarMoeda(plano.valor) + "/mês");
         item.append(condicoes);
       }
+      if (foraDaMargem) return item;
+      const atendimento = criarContatoLoja(carro, nome, contato, negociar);
       item.append(atendimento);
       if (atendimento.tagName === 'A') {
         const ajuda = document.createElement('p');
@@ -1853,7 +1865,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
-    function criarContatoLoja(carro, nome, { cidade, parcela, troca, entrada, trocaAvaliada, veiculoTroca, idMatch, modo, prazo }, tipo) {
+    function criarContatoLoja(carro, nome, { cidade, parcela, troca, entrada, trocaAvaliada, veiculoTroca, idMatch, modo, prazo }, negociar) {
       const numero = window.whatsappDoAnuncio(carro);
       if (!numero) {
         const aviso = document.createElement('p');
@@ -1862,7 +1874,7 @@
         return aviso;
       }
       const linhas = [
-        ['potencial', 'alternativo'].includes(tipo)
+        negociar
           ? 'Oi! Vi este carro no VeícMatch. Ele está disponível? Podemos conversar sobre as condições?'
           : 'Oi! Vi este carro no VeícMatch. Ele ainda está disponível?',
         'Carro desejado: ' + (carro.descricaoAnuncio || nome),
@@ -1882,7 +1894,7 @@
       link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(linhas.filter(Boolean).join('\n'));
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = ['potencial', 'alternativo'].includes(tipo)
+      link.textContent = negociar
         ? 'Consultar possibilidade de negociação' : 'Falar com a loja no WhatsApp';
       link.addEventListener('click', () => registrarEtapaMotor1('whatsapp_aberto'));
       return link;
