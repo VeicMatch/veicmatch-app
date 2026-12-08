@@ -41,39 +41,47 @@ function configurarPreviaEstoque() {
     ofertas.hidden = repetir.hidden = true;
     previa.hidden = !marca || !modelo;
     etapasBusca.definirAcaoAvancar(veiculo, null);
-    mostrarEstado(previa.hidden ? '' : 'Buscando carros…', !previa.hidden);
-    if (previa.hidden) return;
-    espera = setTimeout(() => pesquisar({ marca, modelo, ano, versao, cidade }), 450);
+    if (previa.hidden) {
+      mostrarEstado('');
+      return;
+    }
+    if (!cidade) {
+      mostrarEstado('Informe sua cidade para ver as ofertas.');
+      return;
+    }
+    mostrarEstado('Buscando carros…', true);
+    espera = setTimeout(() => pesquisar({ marca, modelo, ano, versao, cidade: cidade[0] }), 450);
   }
 
   async function pesquisar({ marca, modelo, ano, versao, cidade }) {
     const atual = new AbortController();
     consulta = atual;
     try {
-      const cliente = cidade?.[0] || '';
       const filtros = {
-        cidadeCliente: cliente,
+        cidadeCliente: cidade,
         desejadoMarca: marca,
         desejadoModelo: modelo,
         desejadoAnoMin: Number(ano) || null
       };
-      const carros = await consultarOfertasSemOrcamento(filtros, versao, atual.signal);
+      const resposta = await consultarOfertasSemOrcamento(filtros, versao, atual.signal);
       if (atual.signal.aborted) return;
-      if (carros === null) {
+      if (resposta === null) {
         mostrarEstado('Não foi possível consultar o estoque.');
         repetir.hidden = false;
         return;
       }
+      const carros = filtrarOfertasDaCidade(resposta, cidade, filtros.desejadoAnoMin);
       if (!carros.length) {
-        mostrarEstado('Sem oferta para esses filtros.');
+        mostrarEstado(`Sem ofertas em ${cidade} para esses filtros.`);
         etapasBusca.definirAcaoAvancar(veiculo, buscarOutro);
         return;
       }
-      const ordenados = cidade ? ordenarPorProximidade(carros, cidade).map(oferta => oferta.carro) : carros;
-      ofertas.append(criarCartaoPrevia(ordenados[0]));
-      adicionarGrupoOfertas(ofertas, 'Ver mais ofertas no estoque', ordenados.slice(1), { criarCartao: criarCartaoPrevia });
+      ofertas.append(criarCartaoPrevia(carros[0], cidade));
+      adicionarGrupoOfertas(ofertas, 'Ver mais ofertas na cidade', carros.slice(1),
+        { criarCartao: carro => criarCartaoPrevia(carro, cidade) });
       ofertas.hidden = false;
-      mostrarEstado(carros.length === 1 ? '1 oferta no estoque.' : `${carros.length} ofertas no estoque.`);
+      const quantidade = carros.length === 1 ? '1 oferta' : `${carros.length} ofertas`;
+      mostrarEstado(`${quantidade} em ${cidade}.`);
     } catch {
       if (atual.signal.aborted) return;
       mostrarEstado('Não foi possível consultar o estoque.');
@@ -81,18 +89,17 @@ function configurarPreviaEstoque() {
     }
   }
 
-  function criarCartaoPrevia(carro) {
+  function criarCartaoPrevia(carro, cidade) {
     const cartao = document.createElement('article');
     cartao.className = 'previa-estoque-oferta';
     const nome = tituloOferta(carro);
-    const local = carro.cidade || String(carro.loja || '').match(/\(([^()]*)\)\s*$/)?.[1];
     const titulo = document.createElement('h4');
     titulo.textContent = nome;
     const preco = document.createElement('p');
     preco.className = 'previa-estoque-preco';
     preco.textContent = Number(carro.preco) > 0 ? formatarMoeda(carro.preco) : 'Preço a confirmar';
     const municipio = document.createElement('p');
-    municipio.textContent = local || 'Cidade a confirmar';
+    municipio.textContent = cidade;
     const dados = document.createElement('div');
     const loja = document.createElement('p');
     loja.textContent = nomeDaLojaDaOferta(carro);
