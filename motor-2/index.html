@@ -6,9 +6,9 @@
 <!-- Cole aqui a URL /exec do projeto Apps Script do Motor 2. -->
 <meta name="veicmatch-motor-2-api" content="https://script.google.com/macros/s/AKfycbxVQMy2hfrgiCyJwIoWU8Uw6WJLADAUhdzgiC15lTMN4hyc1T2p0uO4wapmSKDWgG2L/exec">
 <title>VeícMatch | Encontre seu carro por perfil</title>
-<link rel="stylesheet" href="/tema-veicmatch.css">
+<link rel="stylesheet" href="/tema-veicmatch.css?v=3">
 <style>
-:root{color-scheme:light;--bg:var(--vm-marinho);--text:#1e293b;--muted:#64748b;--brand:var(--vm-azul);--brand-hover:var(--vm-azul-escuro);--line:#cbd5e1;--light:var(--vm-azul-claro);--success-text:var(--vm-azul-escuro);--info-bg:#eff6ff;--info-text:#1e40af}
+:root{color-scheme:light;--bg:var(--vm-marinho);--text:#1e293b;--muted:#435771;--brand:var(--vm-azul);--brand-hover:var(--vm-azul-escuro);--line:var(--vm-borda);--light:var(--vm-azul-claro);--success-text:var(--vm-azul-escuro);--info-bg:#eff6ff;--info-text:#1e40af}
 *{box-sizing:border-box}body{margin:0;padding:16px 0 0;min-height:100vh;background-color:var(--bg);
   background-image:var(--vm-fundo-motor);
   color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -19,10 +19,10 @@ header{text-align:center;background:var(--bg);border-bottom:3px solid var(--vm-a
 main>h1,#resultados>h2{color:#fff}
 h1{line-height:1.15;font-size:clamp(30px,5vw,48px);letter-spacing:-.045em;margin:0 0 20px}
 h2,h3{line-height:1.23;letter-spacing:-.02em;margin:0 0 12px}h3{font-size:21px}
-main{padding:18px 0 48px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,28px);margin-bottom:14px}
+main{padding:18px 0 48px}.card{background:var(--vm-painel);box-shadow:var(--vm-sombra-painel);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,28px);margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
 .grid.prioridades{grid-template-columns:repeat(3,minmax(0,1fr))}.campo{display:grid;align-content:start;gap:4px;font-weight:650;min-width:0}.largo{grid-column:1/-1}
-input,select,button{font:inherit}input:not([type=checkbox]),select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--text);background:#fff}
+input,select,button{font:inherit}input:not([type=checkbox]),select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--text);background:var(--vm-campo);box-shadow:var(--vm-sombra-campo)}
 small,.meta{color:var(--muted);font-size:.89rem;font-weight:400}.meta{margin:0 0 8px}
 fieldset{margin:16px 0 0;padding:0;border:0}legend{font-weight:750;margin-bottom:5px}fieldset label{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 0}
 details{margin:16px 0}summary{cursor:pointer;font-weight:750}details .grid{margin-top:10px}
@@ -43,14 +43,15 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 .subtitulo-troca {font-weight:750;margin:18px 0 8px}
 #campo-troca > .campo, #campo-troca > .grid {margin-bottom:12px}
 #estado-troca:empty {display:none}
-.oferta-match .link-atendimento{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.oferta-match .link-atendimento{display:inline-flex;align-items:center;min-height:44px;font-weight:740;padding:8px 14px;border-radius:8px;background:var(--vm-whatsapp);color:#fff;text-decoration:none}
+.oferta-match .link-atendimento:hover{background:var(--vm-whatsapp-hover)}
 .oferta-match .analise-oferta{margin:12px 0 0;border-top:1px solid var(--line);padding-top:4px}
 .oferta-match summary{min-height:44px;padding:10px 0}
 .oferta-match .destaque-oferta{margin:10px 0}
 .oferta-match .oferta-alerta{color:#854d0e}
 .oferta-match .match-fotos-miniatura{max-height:170px}
 .comparacao{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:12px}
-.comparacao article{min-width:0;padding:12px;background:#f1f5f9;border-radius:8px}
+.comparacao article{min-width:0;padding:12px;background:var(--vm-campo);border:1px solid var(--line);border-radius:8px;box-shadow:var(--vm-sombra-campo)}
 .comparacao h4{margin:0 0 6px}
 .comparacao p{margin:4px 0}
 .comparacao .nota-embasada+.nota-embasada{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
@@ -62,7 +63,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 
 </style>
 <link rel="stylesheet" href="/fotos-match.css">
-<link rel="stylesheet" href="/etapas-veicmatch.css">
+<link rel="stylesheet" href="/etapas-veicmatch.css?v=3">
 </head>
 <body>
 <header>
@@ -297,6 +298,7 @@ a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offse
 </main>
 <script src="/fotos-match.js"></script>
 <script src="/etapas-veicmatch.js"></script>
+<script src="/identificacao-loja.js?v=2"></script>
 <script src="/motor-2/justificativas-das-notas.js"></script>
 <script>
 'use strict';
@@ -549,21 +551,22 @@ function primeiroDestaque(texto) {
 }
 function montarLinkAtendimento(item, perfil) {
   const anuncio = item.oferta;
-  const numeroLoja = String(anuncio.whatsappLoja || '').replace(/\D/g, '');
-  if (anuncio.parceiroValidado !== true || !/^55[1-9]\d{9,10}$/.test(numeroLoja) || numeroLoja === '5551996862383') {
+  const numeroLoja = window.whatsappDoAnuncio(anuncio);
+  if (!numeroLoja) {
     return elemento('p', 'WhatsApp da loja em validação.', 'meta');
   }
   const carro = [item.nome, item.versao, item.ano].filter(Boolean).join(' ');
   const preco = anuncio.precoAnunciado ?? item.preco;
   const linhas = [
-    'Olá! Gostaria de confirmar a disponibilidade deste veículo no VeícMatch.',
+    'Oi! Vi este carro no VeícMatch. Ele ainda está disponível?',
     'Carro desejado: ' + (anuncio.descricaoAnuncio || carro),
     'Valor anunciado: ' + (Number(preco) > 0 ? moeda.format(Number(preco)) : 'a confirmar'),
     perfil.cidade && 'Município do comprador: ' + perfil.cidade,
     anuncio.id && 'Referência do anúncio: ' + anuncio.id,
-    perfil.parcela > 0 && 'Limite mensal: ' + moeda.format(perfil.parcela),
-    perfil.troca > 0 && 'Troca estimada, sujeita à vistoria: ' + moeda.format(perfil.troca),
-    perfil.entrada > 0 && 'Entrada em dinheiro: ' + moeda.format(perfil.entrada)
+    perfil.entrada > 0 && 'Entrada em dinheiro: ' + moeda.format(perfil.entrada),
+    perfil.parcela > 0 && 'Parcela máxima: ' + moeda.format(perfil.parcela) + '/mês',
+    perfil.trocaAvaliada && 'Veículo na troca: ' + perfil.trocaAvaliada.nome,
+    perfil.trocaAvaliada && 'Valor líquido estimado da troca, sujeito à vistoria: ' + moeda.format(perfil.trocaAvaliada.liquido)
   ];
   const ancora = elemento('a', 'Falar com a loja no WhatsApp', 'link-atendimento');
   Object.assign(ancora, {
@@ -649,7 +652,8 @@ function mostrarAderencia(nota) {
   return numero.format(nota * 10) + '%';
 }
 function localDaOferta(anuncio) {
-  const loja = anuncio.parceiroValidado === true ? (anuncio.loja || 'Loja parceira') : 'Loja exemplo - Piloto';
+  const loja = window.nomeLojaSemTarjaPiloto(anuncio.loja)
+    || (anuncio.parceiroValidado === true ? (anuncio.loja || 'Loja parceira') : 'Loja exemplo - Piloto');
   return [loja, anuncio.municipio, anuncio.outraRegiao ? 'Outra região' : ''].filter(Boolean).join(' · ');
 }
 function montarOferta(item, perfil, ajuste) {
@@ -728,8 +732,7 @@ function montarOferta(item, perfil, ajuste) {
   }
   if (!anuncio) card.append(elemento('p', 'Sem anúncio nesta busca. O valor é uma referência da FIPE.', 'meta'));
   const analise = elemento('details', null, 'analise-oferta');
-  analise.open = true;
-  analise.append(elemento('summary', 'Orçamento e análise completa'));
+  analise.append(elemento('summary', 'Por que este carro apareceu?'));
   const detalhes = elemento('dl');
   const troca = financiamento?.troca ?? perfil.troca;
   const entrada = financiamento?.entrada ?? perfil.entrada;
@@ -766,7 +769,13 @@ function montarOferta(item, perfil, ajuste) {
   acrescentar(detalhes, 'Porta-malas', Number(item.portaMalas) > 0 ? item.portaMalas + ' L' : '');
   analise.append(detalhes);
   if (evidencias.size) analise.append(montarEmbasamento(prioridades, evidencias));
-  if (anuncio) analise.append(montarLinkAtendimento(item, perfil));
+  if (anuncio) {
+    const atendimento = montarLinkAtendimento(item, perfil);
+    card.append(atendimento);
+    if (atendimento.tagName === 'A') {
+      card.append(elemento('p', 'Confira a mensagem no WhatsApp antes de enviar.', 'meta'));
+    }
+  }
   if (item.aplicativo) {
     const { plataformas, validarPicape, regra, validarLoggi, passageiros } = item.aplicativo;
     const texto = ['Pré-seleção para ' + plataformas.join(' · ') + '.', regra ? 'Condição da lista: ' + regra + '.' : '',
@@ -813,9 +822,9 @@ document.getElementById('voltar-match').addEventListener('click', () => {
 function montarResumoOferta(item, perfil, ajuste, indice) {
   const card = elemento('article', null, 'card');
   const ano = Number.isFinite(item.ano) ? item.ano : 'Ano a confirmar';
-  const abrir = elemento('button', 'Ver Match completo');
+  const abrir = elemento('button', 'Ver detalhes do carro');
   abrir.type = 'button';
-  abrir.setAttribute('aria-label', 'Ver Match completo: ' + item.nome + ' ' + ano);
+  abrir.setAttribute('aria-label', 'Ver detalhes de ' + item.nome + ' ' + ano);
   detalhesDosMatchs[indice] = { item, perfil, ajuste, botao: abrir };
   abrir.addEventListener('click', () => {
     history.pushState({ veicmatchDetalhe: { busca: buscaDosMatchs, indice } }, '');
@@ -858,12 +867,17 @@ function mostrarResposta(resposta, avaliacao, perfil) {
   document.getElementById('comparacao').replaceChildren(...(indicacoes.length > 1 ? [montarComparacao(indicacoes, perfil)] : []));
   buscaDosMatchs++;
   detalhesDosMatchs = [];
+  const perfilDoMatch = { ...perfil, trocaAvaliada: perfil.temTroca ? avaliacao : undefined };
   document.getElementById('ofertas').replaceChildren(...indicacoes.map((item, indice) =>
-    montarResumoOferta(item, perfil, resposta.ajuste, indice)));
+    montarResumoOferta(item, perfilDoMatch, resposta.ajuste, indice)));
   const previa = document.getElementById('previa-troca');
   previa.replaceChildren();
   if (avaliacao) previa.append(montarPreAvaliacao(avaliacao));
-  document.getElementById('editar').dataset.campo = { missao: 'missao', lotacao: 'pessoas', orcamento: 'entrada' }[resposta.situacao] || 'missao';
+  const editar = document.getElementById('editar');
+  const revisao = indicacoes.length && !resposta.ajuste ? '' : (resposta.ajuste ? 'orcamento' : resposta.situacao);
+  editar.dataset.campo = { missao: 'missao', lotacao: 'pessoas', orcamento: 'entrada' }[revisao] || 'missao';
+  editar.textContent = { missao: 'Rever o uso do carro', lotacao: 'Rever quantas pessoas vão no carro',
+    orcamento: 'Rever meu orçamento' }[revisao] || 'Rever minhas respostas';
   saida.hidden = false;
   document.getElementById('titulo-resultados').focus();
 }

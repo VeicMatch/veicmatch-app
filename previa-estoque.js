@@ -68,7 +68,7 @@ function configurarPreviaEstoque() {
       municipio.textContent = local || 'Cidade a confirmar';
       const dados = document.createElement('div');
       const loja = document.createElement('p');
-      loja.textContent = 'Loja exemplo - Piloto';
+      loja.textContent = window.nomeLojaSemTarjaPiloto(carro.loja) || 'Loja exemplo - Piloto';
       dados.append(titulo, preco, municipio, loja);
       oferta.append(criarFotosOferta(carro, nome), dados);
       oferta.hidden = false;

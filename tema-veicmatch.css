@@ -1,9 +1,16 @@
 :root {
   --vm-marinho: #0c2338;
-  --vm-azul: #155d9a;
-  --vm-azul-escuro: #104775;
-  --vm-azul-claro: #edf5fc;
-  --vm-azul-hover-claro: #dcecf9;
-  --vm-fundo-motor: radial-gradient(ellipse at 50% 12%, #254f75, transparent 66%),
+  --vm-azul: #1255b5;
+  --vm-azul-escuro: #103e82;
+  --vm-azul-claro: #dcecff;
+  --vm-azul-hover-claro: #c9e0ff;
+  --vm-painel: #e5efff;
+  --vm-campo: #f0f6ff;
+  --vm-borda: #8ba8ce;
+  --vm-sombra-campo: 0 2px 4px #17365e20, inset 0 1px 2px #17365e12;
+  --vm-sombra-painel: 0 8px 22px #071e4840;
+  --vm-whatsapp: #0c6847;
+  --vm-whatsapp-hover: #085339;
+  --vm-fundo-motor: radial-gradient(ellipse at 50% 12%, #285fad, transparent 72%),
     linear-gradient(110deg, var(--vm-marinho), #153451 55%, #102d48);
 }
