@@ -604,7 +604,10 @@
 
         <div class="field">
           <label for="whatsappCliente">Seu WhatsApp para receber as opções (opcional)</label>
-          <input type="tel" id="whatsappCliente" placeholder="(51) 99999-9999" />
+          <input type="tel" id="whatsappCliente" inputmode="numeric" autocomplete="tel-national"
+            pattern="[0-9]{10,}" placeholder="51999999999" aria-describedby="ajudaWhatsApp"
+            title="Informe pelo menos 10 números, incluindo o DDD" />
+          <div class="helper" id="ajudaWhatsApp">Digite pelo menos 10 números, incluindo o DDD.</div>
         </div>
 
       </div>
@@ -1357,6 +1360,12 @@
           valor: marca, rotulo: marca.toLocaleUpperCase("pt-BR")
         })), "Selecione a marca");
       }).catch(() => preencherSelect(document.getElementById("atualMarca"), [], "Catálogo indisponível"));
+    });
+
+    document.getElementById("whatsappCliente").addEventListener("input", evento => {
+      const campo = evento.currentTarget;
+      const numeros = campo.value.replace(/[^0-9]/g, "");
+      if (campo.value !== numeros) campo.value = numeros;
     });
 
     const temCarroEl = document.getElementById("temCarro");
