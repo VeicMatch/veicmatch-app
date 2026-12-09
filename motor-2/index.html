@@ -432,7 +432,10 @@ async function carregarFipe(indice) {
     const select = campo(nome);
     select.replaceChildren(new Option(rotulo, ''), ...lista.map(item => {
       const opcao = new Option(item.versao ?? item, item.versao ?? item);
-      if (nome === 'atualVersao') opcao.dataset.preco = item.precoFipe;
+      if (nome === 'atualVersao') {
+        opcao.dataset.preco = item.precoFipe;
+        opcao.dataset.competencia = item.competenciaFipe || '';
+      }
       return opcao;
     }));
     select.disabled = lista.length === 0;
@@ -453,11 +456,30 @@ function atualizarQuitacao() {
   campo('saldoDevedor').required = financiado;
   if (!financiado) campo('saldoDevedor').value = '0';
 }
-function estimarTroca(dados) {
+async function atualizarCotacaoTroca(dados) {
+  const params = new URLSearchParams({
+    action: 'cotacaoTroca',
+    marca: dados.get('atualMarca'),
+    versao: dados.get('atualVersao'),
+    ano: dados.get('atualAno')
+  });
+  try {
+    const resposta = await fetch(apiFipe + '?' + params, {
+      cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000)
+    });
+    if (!resposta.ok) return null;
+    const { cotacao } = await resposta.json();
+    return Number.isFinite(cotacao?.preco) && cotacao.preco > 0 ? cotacao : null;
+  } catch {
+    return null;
+  }
+}
+function estimarTroca(dados, cotacao) {
   const campos = etapasFipe.map(([nome]) => dados.get(nome));
   if (campos.some(valor => !valor)) throw new Error('Selecione marca, modelo, ano e versão do veículo na troca.');
   const [marca, modelo, ano] = campos;
-  const preco = Number(campo('atualVersao').selectedOptions[0]?.dataset.preco);
+  const opcao = campo('atualVersao').selectedOptions[0];
+  const preco = cotacao?.preco ?? Number(opcao?.dataset.preco);
   if (!Number.isFinite(preco) || preco <= 0) throw new Error('A versão selecionada está sem preço FIPE para a avaliação.');
   const km = Number(dados.get('atualKm'));
   // Mesmas faixas da pré-avaliação do Motor 1.
@@ -475,7 +497,12 @@ function estimarTroca(dados) {
   const quitacao = Number(dados.get('saldoDevedor'));
   const outrosDebitos = Number(dados.get('valorDebitosDoc'));
   const debitos = quitacao + outrosDebitos;
-  return { nome: [marca, modelo, ano].join(' '), bruto, quitacao, outrosDebitos, debitos, liquido: Math.max(0, bruto - debitos) };
+  return {
+    nome: [marca, modelo, ano].join(' '), bruto, quitacao, outrosDebitos, debitos,
+    liquido: Math.max(0, bruto - debitos),
+    competenciaFipe: cotacao?.competencia || opcao?.dataset.competencia,
+    fipeAtualizada: cotacao?.atual === true
+  };
 }
 function montarPreAvaliacao(avaliacao) {
   const cartao = elemento('article', null, 'card');
@@ -485,6 +512,12 @@ function montarPreAvaliacao(avaliacao) {
   const maximo = arredondar(1.05);
   const faixa = minimo === maximo ? moeda.format(minimo) : moeda.format(minimo) + ' a ' + moeda.format(maximo);
   cartao.append(elemento('h3', 'Pré-avaliação do seu carro'), elemento('p', nome), elemento('p', faixa, 'preco'));
+  if (avaliacao.competenciaFipe) {
+    const referencia = avaliacao.fipeAtualizada
+      ? `Referência FIPE de ${avaliacao.competenciaFipe}.`
+      : `Última referência FIPE disponível: ${avaliacao.competenciaFipe}.`;
+    cartao.append(elemento('p', referencia, 'meta'));
+  }
   const detalhes = elemento('dl');
   if (quitacao > 0) acrescentar(detalhes, 'Quitação do financiamento', '−' + moeda.format(quitacao));
   if (outrosDebitos > 0) acrescentar(detalhes, 'Outros débitos', '−' + moeda.format(outrosDebitos));
@@ -1019,8 +1052,14 @@ form.addEventListener('submit', async evento => {
   if (temTroca) {
     try {
       avaliacao = estimarTroca(dados);
+      botao.disabled = true;
+      estadoBusca.textContent = 'Conferindo a cotação FIPE da troca…';
+      const cotacao = await atualizarCotacaoTroca(dados);
+      if (cotacao) avaliacao = estimarTroca(dados, cotacao);
       estadoTroca.textContent = '';
     } catch (erro) {
+      botao.disabled = false;
+      estadoBusca.textContent = '';
       estadoTroca.textContent = erro.message;
       dadosTroca.scrollIntoView({ block: 'nearest' });
       return;

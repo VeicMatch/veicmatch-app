@@ -1598,6 +1598,13 @@
           valor.className = "faixa-troca";
           valor.textContent = minimo === maximo ? moeda.format(minimo) : `${moeda.format(minimo)} a ${moeda.format(maximo)}`;
           cartao.append(valor);
+          if (avaliacao.competenciaFipe) {
+            const referencia = document.createElement("p");
+            referencia.textContent = avaliacao.fipeAtualizada
+              ? `Referência FIPE de ${avaliacao.competenciaFipe}.`
+              : `Última referência FIPE disponível: ${avaliacao.competenciaFipe}.`;
+            cartao.append(referencia);
+          }
           if (totalDebitos > 0) {
             const legenda = document.createElement("p");
             legenda.textContent = "Valor estimado para usar como entrada";
