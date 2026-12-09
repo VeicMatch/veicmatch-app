@@ -20,7 +20,7 @@ function dentroDaMargemDeNegociacao(preco, alcance) {
   if (alcance === null) return false;
   const precoEmCentavos = Math.round(Number(preco) * 100);
   const diferenca = precoEmCentavos - Math.round(alcance * 100);
-  return diferenca > 0 && diferenca * 20 < precoEmCentavos;
+  return diferenca > 0 && diferenca * 20 <= precoEmCentavos;
 }
 
 function modelosComEstoque(marca, modelos, ofertas) {
