@@ -635,7 +635,7 @@
   <script src="/etapas-veicmatch.js?v=3"></script>
   <script src="/identificacao-loja.js?v=2"></script>
   <script src="/previa-estoque.js?v=10"></script>
-  <script src="/jornada-motor-1.js?v=2"></script>
+  <script src="/jornada-motor-1.js?v=3"></script>
   <script src="/busca-marca.js?v=2"></script>
   <script>
     // Coordenadas das sedes municipais do RS — IBGE, serviço cartográfico do Estado do RS.
@@ -1366,6 +1366,9 @@
       const campo = evento.currentTarget;
       const numeros = campo.value.replace(/[^0-9]/g, "");
       if (campo.value !== numeros) campo.value = numeros;
+      campo.setCustomValidity(numeros.length > 0 && numeros.length < 10
+        ? "Informe pelo menos 10 números, incluindo o DDD."
+        : "");
     });
 
     const temCarroEl = document.getElementById("temCarro");
@@ -1691,7 +1694,7 @@
       } else {
         const aviso = document.createElement("p");
         aviso.textContent = carro
-          ? "Nenhuma oferta selecionada ficou dentro do seu orçamento ou da margem de negociação. Você pode rever as condições ou buscar outra opção mais em conta."
+          ? "A oferta selecionada está fora da margem autorizada para o seu orçamento. Você pode rever as condições ou buscar outra opção mais em conta."
           : "Sem oferta para essa busca em " + payload.cidadeCliente + " no momento. Experimente outro carro ou confira outras versões.";
         lista.append(aviso);
       }
