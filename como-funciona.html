@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Veja exemplos de busca por modelo e de recomendações por perfil no VeícMatch.">
+  <link rel="icon" href="/logo-veicmatch.jpg" type="image/jpeg">
+  <title>Como funciona o VeícMatch na prática</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #102749;
+      background: #f2f7ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header, main { width: min(100% - 2rem, 60rem); margin-inline: auto; }
+    header { padding-block: 1rem; }
+    header a { display: inline-block; }
+    header img { display: block; width: 9rem; height: auto; border-radius: .5rem; }
+    h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 5vw, 3rem); letter-spacing: -.04em; }
+    .hero { display: block; width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 1rem; }
+    .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+    article {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 1.25rem;
+      background: #fff;
+      border: 1px solid #d4e2f6;
+      border-radius: 1rem;
+      box-shadow: 0 4px 16px rgb(16 39 73 / .06);
+    }
+    h2 { margin: 0; font-size: 1.3rem; }
+    p { margin: .6rem 0 1rem; line-height: 1.55; }
+    .example { margin-top: .8rem; font-weight: 650; color: #19457d; }
+    .action {
+      display: inline-block;
+      margin-top: auto;
+      padding: .65rem 1rem;
+      color: #fff;
+      background: #164da7;
+      border-radius: .65rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .action:hover { background: #103d87; }
+    a:focus-visible { outline: 3px solid #1b63ca; outline-offset: 3px; }
+    @media (max-width: 42rem) {
+      .examples { grid-template-columns: 1fr; }
+      .hero { aspect-ratio: 2 / 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" aria-label="VeícMatch, voltar ao início">
+      <img src="/logo-veicmatch.jpg" alt="VeícMatch">
+    </a>
+  </header>
+  <main>
+    <h1>Como funciona na prática</h1>
+    <img class="hero" src="/veicmatch-exemplos.webp" alt="Um hatch prata e um SUV compacto azul em frente a uma loja de carros">
+    <section class="examples" aria-label="Exemplos de busca">
+      <article>
+        <h2>Já sei qual carro quero</h2>
+        <p class="example">“Quero um ONIX a partir de 2021 em São Leopoldo.”</p>
+        <p>O VeícMatch mostra as ofertas disponíveis para essa busca. Se você tiver um carro na troca, também pode estimar quanto ele ajuda no orçamento.</p>
+        <a class="action" href="/motor-1/">Buscar um carro específico</a>
+      </article>
+      <article>
+        <h2>Quero recomendações</h2>
+        <p class="example">“Preciso de um carro para a família. Viajo nos fins de semana e priorizo segurança e porta-malas.”</p>
+        <p>O VeícMatch recomenda opções do estoque que combinam com seu uso, suas prioridades e seu orçamento. Você pode conferir por que cada carro apareceu.</p>
+        <a class="action" href="/motor-2/">Receber recomendações</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
