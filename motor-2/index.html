@@ -703,10 +703,17 @@ function justificativasDaFicha(item) {
   const partes = [item.nome, item.versao, item.ano, item.cambio, item.combustivel]
     .map(valor => normalizarPreferencia(valor).replace(/[^a-z0-9]+/g, ' ').trim());
   if (partes.some(valor => !valor)) return new Map();
-  const ficha = window.veicMatchJustificativasDasNotas?.[partes.join('|')];
+  const ficha = window.veicMatchJustificativasDasNotas?.[partes.join('|')] || {};
+  const dinamicas = new Map((item.justificativas || []).map(e => [e.atributo, {
+    nota: e.nota, motivo: e.motivo, ressalva: e.ressalva, fonte: e.fonte
+  }]));
+  const evidencias = { ...ficha };
+  for (const [atributo, evidencia] of dinamicas) {
+    if (!evidencias[atributo]) evidencias[atributo] = evidencia;
+  }
   const notasDoMatch = new Map([...(item.aversoes || []), ...(item.prioridades || [])]
     .map(p => [p.atributo, p.nota]));
-  return new Map(Object.entries(ficha || {}).filter(([atributo, evidencia]) =>
+  return new Map(Object.entries(evidencias).filter(([atributo, evidencia]) =>
     !notasDoMatch.has(atributo) || notasDoMatch.get(atributo) === evidencia.nota));
 }
 function montarNotaComJustificativa(atributo, nota, evidencia) {
@@ -830,6 +837,9 @@ function montarOferta(item, perfil, ajuste) {
     }
   } else if (item.cobertoPelaEntrada) card.append(elemento('p', 'Valor coberto pela entrada informada.', 'destaque-oferta'));
   else if (item.adicional > 0) card.append(elemento('p', 'Valor adicional necessário · ' + moeda.format(item.adicional), 'destaque-oferta'));
+  if (item.conteudoAutomaticoPendente) {
+    card.append(elemento('p', 'Parte das informações foi gerada automaticamente e ainda está em validação.', 'meta'));
+  }
   const prioridades = (item.prioridades || []).filter(p => Number.isFinite(p.nota));
   const evidencias = justificativasDaFicha(item);
   for (const p of prioridades) {
