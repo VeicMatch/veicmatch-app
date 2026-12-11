@@ -10,7 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Cole aqui a URL /exec do projeto Apps Script do Motor 2. -->
-<meta name="veicmatch-motor-2-api" content="https://script.google.com/macros/s/AKfycbxVQMy2hfrgiCyJwIoWU8Uw6WJLADAUhdzgiC15lTMN4hyc1T2p0uO4wapmSKDWgG2L/exec">
+<meta name="veicmatch-motor-2-api" content="https://script.google.com/macros/s/AKfycbzlgSx4QjLGNkDlioFOHXJ3FzhW3GaSGbqQCh2jkzWbbypot8BK-JbSQesQmHx375IP5A/exec">
 <title>VeícMatch | Encontre seu carro por perfil</title>
 <link rel="stylesheet" href="/tema-veicmatch.css?v=3">
 <style>
@@ -401,13 +401,15 @@ function elemento(tag, texto, classe) {
 function preencher(nome, opcoes, inicial = 'Selecione') {
   campo(nome).replaceChildren(new Option(inicial, ''), ...opcoes.map(opcao => new Option(opcao, opcao)));
 }
-async function consultar(dados) {
+async function consultar(dados, tempoLimite = 45000) {
   const opcoes = dados ? { method: 'POST', body: JSON.stringify(dados) } : { method: 'GET' };
   let resposta;
   try {
-    resposta = await fetch(api, { ...opcoes, credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(45000) });
+    resposta = await fetch(api, { ...opcoes, credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(tempoLimite) });
   } catch (erro) {
-    if (erro.name === 'TimeoutError') throw new Error('A consulta demorou mais que o esperado. Tente novamente com os mesmos dados.');
+    if (erro.name === 'TimeoutError') {
+      throw new Error('A consulta demorou mais que o esperado. Tente novamente com os mesmos dados.', { cause: erro });
+    }
     throw new Error('A conexão com o estoque falhou. Tente novamente com os mesmos dados.');
   }
   if (!resposta.ok) throw new Error('Serviço indisponível. Tente novamente em instantes.');
@@ -417,6 +419,14 @@ async function consultar(dados) {
   const json = await resposta.json();
   if (!json.ok) throw new Error(json.mensagem || 'Não foi possível concluir a busca.');
   return json;
+}
+async function consultarMatch(perfil) {
+  try {
+    return await consultar(perfil, 32000);
+  } catch (erro) {
+    if (erro.name !== 'TimeoutError' && erro.cause?.name !== 'TimeoutError') throw erro;
+    return consultar({ ...perfil, semEnriquecimento: true });
+  }
 }
 async function carregarFipe(indice) {
   consultaFipe?.abort();
@@ -702,19 +712,18 @@ function mostrarNota(nota) {
 function justificativasDaFicha(item) {
   const partes = [item.nome, item.versao, item.ano, item.cambio, item.combustivel]
     .map(valor => normalizarPreferencia(valor).replace(/[^a-z0-9]+/g, ' ').trim());
-  if (partes.some(valor => !valor)) return new Map();
-  const ficha = window.veicMatchJustificativasDasNotas?.[partes.join('|')] || {};
-  const dinamicas = new Map((item.justificativas || []).map(e => [e.atributo, {
-    nota: e.nota, motivo: e.motivo, ressalva: e.ressalva, fonte: e.fonte
-  }]));
-  const evidencias = { ...ficha };
-  for (const [atributo, evidencia] of dinamicas) {
-    if (!evidencias[atributo]) evidencias[atributo] = evidencia;
-  }
+  const ficha = partes.every(Boolean) ? window.veicMatchJustificativasDasNotas?.[partes.join('|')] : null;
   const notasDoMatch = new Map([...(item.aversoes || []), ...(item.prioridades || [])]
     .map(p => [p.atributo, p.nota]));
-  return new Map(Object.entries(evidencias).filter(([atributo, evidencia]) =>
-    !notasDoMatch.has(atributo) || notasDoMatch.get(atributo) === evidencia.nota));
+  const correspondeANota = ([atributo, evidencia]) =>
+    !notasDoMatch.has(atributo) || notasDoMatch.get(atributo) === evidencia.nota;
+  const evidencias = new Map(Object.entries(ficha || {}).filter(correspondeANota));
+  for (const evidencia of item.justificativas || []) {
+    if (evidencia?.motivo && correspondeANota([evidencia.atributo, evidencia]) && !evidencias.has(evidencia.atributo)) {
+      evidencias.set(evidencia.atributo, evidencia);
+    }
+  }
+  return evidencias;
 }
 function montarNotaComJustificativa(atributo, nota, evidencia) {
   const bloco = elemento('div', null, 'nota-embasada');
@@ -838,13 +847,14 @@ function montarOferta(item, perfil, ajuste) {
   } else if (item.cobertoPelaEntrada) card.append(elemento('p', 'Valor coberto pela entrada informada.', 'destaque-oferta'));
   else if (item.adicional > 0) card.append(elemento('p', 'Valor adicional necessário · ' + moeda.format(item.adicional), 'destaque-oferta'));
   if (item.conteudoAutomaticoPendente) {
-    card.append(elemento('p', 'Parte das informações foi gerada automaticamente e ainda está em validação.', 'meta'));
+    card.append(elemento('p', 'Algumas informações deste carro ainda estão em validação.', 'meta'));
   }
-  const prioridades = (item.prioridades || []).filter(p => Number.isFinite(p.nota));
+  const prioridades = item.prioridades || [];
   const evidencias = justificativasDaFicha(item);
   for (const p of prioridades) {
     const dado = evidencias.get(p.atributo);
-    card.append(montarNotaComJustificativa(p.atributo, p.nota, dado));
+    if (Number.isFinite(p.nota)) card.append(montarNotaComJustificativa(p.atributo, p.nota, dado));
+    else card.append(elemento('p', p.atributo + ' · Nota em validação.', 'meta'));
   }
   const alertas = pontosEvitados(item);
   if (alertas.length) card.append(elemento('p', 'Você pediu para evitar · '
@@ -1127,7 +1137,7 @@ form.addEventListener('submit', async evento => {
     estadoBusca.textContent = 'A busca ainda está em andamento. Suas respostas continuam nesta tela.';
   }, 8000);
   try {
-    const resposta = await consultar(perfil);
+    const resposta = await consultarMatch(perfil);
     estadoBusca.textContent = '';
     mostrarResposta(resposta, avaliacao, perfil);
   } catch (erro) {
